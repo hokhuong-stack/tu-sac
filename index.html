@@ -109,6 +109,13 @@
       background: var(--gold);
       color: #1a1405;
     }
+    .btn.bot {
+      width: 100%;
+      background: #2c4a6e;
+      color: #fff;
+      margin-top: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
     .btn.secondary {
       background: #2b7a51;
       color: #fff;
@@ -422,9 +429,10 @@
 
       <input id="player-name" type="text" placeholder="Dit navn" maxlength="12" autocomplete="off" />
 
-      <button id="btn-create" class="btn primary">Opret rum</button>
+      <button id="btn-create" class="btn primary">Opret rum (Online)</button>
+      <button id="btn-solo" class="btn bot">🤖 Spil mod computer (3 bots)</button>
 
-      <div class="divider"><span>eller</span></div>
+      <div class="divider"><span>eller deltag i rum</span></div>
 
       <div class="join-row">
         <input id="room-code-input" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Kode (3 tal)" />
@@ -599,6 +607,8 @@
     let roomRef = null;
     let roomData = null;
     let selectedCardId = null;
+    let isBotGame = false;
+    let botTimer = null;
 
     // DOM-elementer
     const lobbyScreen = document.getElementById("lobby-screen");
@@ -637,7 +647,83 @@
       return currentSeat;
     }
 
-    // OPRET RUM
+    // --- SPIL MOD COMPUTER (LOKALT) ---
+    document.getElementById("btn-solo").addEventListener("click", () => {
+      const name = nameInput.value.trim() || "Dig";
+      localStorage.setItem("ts_player_name", name);
+      showError("");
+
+      isBotGame = true;
+      currentRoom = "BOT";
+      mySeat = 0;
+      selectedCardId = null;
+
+      roomData = {
+        status: "lobby",
+        hostId: playerId,
+        players: {
+          "0": { id: playerId, name, isBot: false },
+          "1": { id: "bot_1", name: "Bot Minh", isBot: true },
+          "2": { id: "bot_2", name: "Bot Lan", isBot: true },
+          "3": { id: "bot_3", name: "Bot An", isBot: true }
+        }
+      };
+
+      displayCode.textContent = "BOT";
+      lobbyScreen.classList.remove("active");
+      gameScreen.classList.add("active");
+
+      startGame();
+    });
+
+    function scheduleBotTurn() {
+      clearTimeout(botTimer);
+      if (!isBotGame || !roomData || roomData.status !== "playing") return;
+
+      const currentPlayer = roomData.players[roomData.turn];
+      if (!currentPlayer || !currentPlayer.isBot) return;
+
+      botTimer = setTimeout(() => {
+        if (!roomData || roomData.status !== "playing") return;
+
+        if (roomData.phase === "draw") {
+          const deck = roomData.deck || [];
+          if (deck.length === 0) {
+            roomData.status = "finished";
+            roomData.lastAction = "Nọc er tom – uafgjort!";
+            renderRoom();
+            return;
+          }
+          const drawn = deck.pop();
+          currentPlayer.hand.push(drawn);
+          roomData.phase = "discard";
+          roomData.lastAction = `${currentPlayer.name} trak et kort`;
+          renderRoom();
+          scheduleBotTurn();
+        } else if (roomData.phase === "discard") {
+          // Simpel bot (Fase 2): smider et tilfældigt kort (bliver klogere i Fase 3)
+          const hand = currentPlayer.hand;
+          const randIdx = Math.floor(Math.random() * hand.length);
+          const [removed] = hand.splice(randIdx, 1);
+          const cardInfo = parseCard(removed);
+
+          roomData.discardPile.push(removed);
+          roomData.lastAction = `${currentPlayer.name} smed ${cardInfo.label} (${COLOR_NAMES[cardInfo.color]})`;
+
+          if (roomData.deck.length === 0) {
+            roomData.status = "finished";
+            roomData.lastAction = "Nọc er tom – spillet er slut!";
+          } else {
+            roomData.turn = getNextOccupiedSeat(roomData.players, roomData.turn);
+            roomData.phase = "draw";
+          }
+          renderRoom();
+          scheduleBotTurn();
+        }
+      }, 650);
+    }
+
+    // --- OPRET RUM (ONLINE / FIREBASE) ---
     document.getElementById("btn-create").addEventListener("click", async () => {
       const name = nameInput.value.trim();
       if (!name) return showError("Indtast venligst dit navn.");
@@ -661,13 +747,13 @@
           }
         });
 
-        enterRoom(code, 0);
+        enterOnlineRoom(code, 0);
       } catch (err) {
         showError("Kunne ikke forbinde til Firebase. Tjek dine nøgler.");
       }
     });
 
-    // DELTAG I RUM
+    // --- DELTAG I RUM (ONLINE / FIREBASE) ---
     document.getElementById("btn-join").addEventListener("click", async () => {
       const name = nameInput.value.trim();
       const code = codeInput.value.trim();
@@ -710,14 +796,14 @@
           joinedAt: Date.now()
         });
 
-        enterRoom(code, assignedSeat);
+        enterOnlineRoom(code, assignedSeat);
       } catch (err) {
         showError("Kunne ikke forbinde til Firebase. Tjek dine nøgler.");
       }
     });
 
-    // GÅ IND I RUMMET
-    function enterRoom(code, seat) {
+    function enterOnlineRoom(code, seat) {
+      isBotGame = false;
       currentRoom = code;
       mySeat = seat;
       selectedCardId = null;
@@ -736,15 +822,15 @@
       });
     }
 
-    // START SPIL (GIV KORT)
-    btnStart.addEventListener("click", async () => {
+    // --- START SPIL (GIV KORT) ---
+    async function startGame() {
       if (!roomData || roomData.hostId !== playerId) return;
+      clearTimeout(botTimer);
+
       const players = roomData.players || {};
       const deck = createShuffledDeck();
       const updatedPlayers = {};
-
-      // Find dealeren (værten)
-      let dealerSeat = mySeat;
+      const dealerSeat = mySeat;
 
       for (let s = 0; s < 4; s++) {
         if (players[s]) {
@@ -758,28 +844,51 @@
       }
 
       selectedCardId = null;
-      await update(ref(db, `rooms/${currentRoom}`), {
-        status: "playing",
-        turn: dealerSeat,
-        phase: "discard", // Dealeren har 21 kort og starter med at smide
-        deck,
-        discardPile: [],
-        lastAction: `${players[dealerSeat].name} starter (21 kort)`,
-        players: updatedPlayers
-      });
-    });
 
-    // TRÆK KORT FRA NỌC
+      if (isBotGame) {
+        roomData = {
+          ...roomData,
+          status: "playing",
+          turn: dealerSeat,
+          phase: "discard",
+          deck,
+          discardPile: [],
+          lastAction: `${players[dealerSeat].name} starter (21 kort)`,
+          players: updatedPlayers
+        };
+        renderRoom();
+      } else {
+        await update(ref(db, `rooms/${currentRoom}`), {
+          status: "playing",
+          turn: dealerSeat,
+          phase: "discard",
+          deck,
+          discardPile: [],
+          lastAction: `${players[dealerSeat].name} starter (21 kort)`,
+          players: updatedPlayers
+        });
+      }
+    }
+
+    btnStart.addEventListener("click", startGame);
+
+    // --- TRÆK KORT FRA NỌC ---
     async function drawCard() {
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.turn !== mySeat || roomData.phase !== "draw") return;
 
       const deck = roomData.deck ? [...roomData.deck] : [];
       if (deck.length === 0) {
-        await update(ref(db, `rooms/${currentRoom}`), {
-          status: "finished",
-          lastAction: "Nọc er tom – uafgjort!"
-        });
+        if (isBotGame) {
+          roomData.status = "finished";
+          roomData.lastAction = "Nọc er tom – uafgjort!";
+          renderRoom();
+        } else {
+          await update(ref(db, `rooms/${currentRoom}`), {
+            status: "finished",
+            lastAction: "Nọc er tom – uafgjort!"
+          });
+        }
         return;
       }
 
@@ -787,22 +896,28 @@
       const myHand = roomData.players[mySeat].hand ? [...roomData.players[mySeat].hand] : [];
       myHand.push(drawn);
       const sorted = sortHand(myHand);
-
-      // Marker det nytrukne kort automatisk, så det er let at spotte
       selectedCardId = drawn;
 
-      const updates = {};
-      updates[`rooms/${currentRoom}/deck`] = deck;
-      updates[`rooms/${currentRoom}/players/${mySeat}/hand`] = sorted;
-      updates[`rooms/${currentRoom}/phase`] = "discard";
-      updates[`rooms/${currentRoom}/lastAction`] = `${roomData.players[mySeat].name} trak et kort`;
-      await update(ref(db), updates);
+      if (isBotGame) {
+        roomData.deck = deck;
+        roomData.players[mySeat].hand = sorted;
+        roomData.phase = "discard";
+        roomData.lastAction = `${roomData.players[mySeat].name} trak et kort`;
+        renderRoom();
+      } else {
+        const updates = {};
+        updates[`rooms/${currentRoom}/deck`] = deck;
+        updates[`rooms/${currentRoom}/players/${mySeat}/hand`] = sorted;
+        updates[`rooms/${currentRoom}/phase`] = "discard";
+        updates[`rooms/${currentRoom}/lastAction`] = `${roomData.players[mySeat].name} trak et kort`;
+        await update(ref(db), updates);
+      }
     }
 
     btnDraw.addEventListener("click", drawCard);
     deckPile.addEventListener("click", drawCard);
 
-    // SMID VALGT KORT
+    // --- SMID VALGT KORT ---
     btnDiscard.addEventListener("click", async () => {
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.turn !== mySeat || roomData.phase !== "discard") return;
@@ -822,23 +937,38 @@
 
       selectedCardId = null;
 
-      const updates = {};
-      updates[`rooms/${currentRoom}/players/${mySeat}/hand`] = myHand;
-      updates[`rooms/${currentRoom}/discardPile`] = discard;
-      updates[`rooms/${currentRoom}/lastAction`] = `${roomData.players[mySeat].name} smed ${cardInfo.label} (${COLOR_NAMES[cardInfo.color]})`;
+      if (isBotGame) {
+        roomData.players[mySeat].hand = myHand;
+        roomData.discardPile = discard;
+        roomData.lastAction = `${roomData.players[mySeat].name} smed ${cardInfo.label} (${COLOR_NAMES[cardInfo.color]})`;
 
-      if (deckLeft === 0) {
-        updates[`rooms/${currentRoom}/status`] = "finished";
-        updates[`rooms/${currentRoom}/lastAction`] = "Nọc er tom – spillet er slut!";
+        if (deckLeft === 0) {
+          roomData.status = "finished";
+          roomData.lastAction = "Nọc er tom – spillet er slut!";
+        } else {
+          roomData.turn = nextSeat;
+          roomData.phase = "draw";
+        }
+        renderRoom();
+        scheduleBotTurn();
       } else {
-        updates[`rooms/${currentRoom}/turn`] = nextSeat;
-        updates[`rooms/${currentRoom}/phase`] = "draw";
-      }
+        const updates = {};
+        updates[`rooms/${currentRoom}/players/${mySeat}/hand`] = myHand;
+        updates[`rooms/${currentRoom}/discardPile`] = discard;
+        updates[`rooms/${currentRoom}/lastAction`] = `${roomData.players[mySeat].name} smed ${cardInfo.label} (${COLOR_NAMES[cardInfo.color]})`;
 
-      await update(ref(db), updates);
+        if (deckLeft === 0) {
+          updates[`rooms/${currentRoom}/status`] = "finished";
+          updates[`rooms/${currentRoom}/lastAction`] = "Nọc er tom – spillet er slut!";
+        } else {
+          updates[`rooms/${currentRoom}/turn`] = nextSeat;
+          updates[`rooms/${currentRoom}/phase`] = "draw";
+        }
+        await update(ref(db), updates);
+      }
     });
 
-    // OPDATER BORDET
+    // --- OPDATER BORDET ---
     function renderRoom() {
       const players = roomData.players || {};
       let count = 0;
@@ -857,7 +987,7 @@
         if (p) {
           seatEl.classList.add("occupied");
           nameEl.textContent = relPos === 0 ? `${p.name} (Dig)` : p.name;
-          if (avatarEl) avatarEl.textContent = p.name.charAt(0).toUpperCase();
+          if (avatarEl) avatarEl.textContent = p.isBot ? "🤖" : p.name.charAt(0).toUpperCase();
           if (countEl) {
             const hLen = p.hand ? p.hand.length : 0;
             countEl.textContent = roomData.status === "playing" ? `${hLen} kort` : "";
@@ -870,14 +1000,12 @@
         }
       }
 
-      // Bunkens tæller
       const deckLen = roomData.status === "lobby" ? 112 : (roomData.deck ? roomData.deck.length : 0);
       deckCountEl.textContent = deckLen;
 
       const isMyTurnToDraw = roomData.status === "playing" && roomData.turn === mySeat && roomData.phase === "draw";
       deckPile.classList.toggle("can-draw", isMyTurnToDraw);
 
-      // Sidst smidte kort
       const discard = roomData.discardPile || [];
       discardPile.innerHTML = "";
       if (discard.length > 0) {
@@ -886,7 +1014,6 @@
         discardPile.innerHTML = "<span>SMIDT</span>";
       }
 
-      // Seneste handling
       if (roomData.lastAction && roomData.status !== "lobby") {
         lastActionEl.textContent = roomData.lastAction;
         lastActionEl.classList.remove("hidden");
@@ -894,7 +1021,6 @@
         lastActionEl.classList.add("hidden");
       }
 
-      // Statustekst
       if (roomData.status === "lobby") {
         statusText.textContent = count < 4 ? `Venter (${count}/4)` : "Klar til spil!";
       } else if (roomData.status === "finished") {
@@ -945,12 +1071,16 @@
       });
     }
 
-    // FORLAD RUM
+    // --- FORLAD RUM ---
     async function leaveRoom(removeFromDb = true) {
-      if (roomRef) off(roomRef);
-      if (removeFromDb && currentRoom !== null && mySeat !== null) {
-        await remove(ref(db, `rooms/${currentRoom}/players/${mySeat}`));
+      clearTimeout(botTimer);
+      if (!isBotGame) {
+        if (roomRef) off(roomRef);
+        if (removeFromDb && currentRoom !== null && mySeat !== null) {
+          await remove(ref(db, `rooms/${currentRoom}/players/${mySeat}`));
+        }
       }
+      isBotGame = false;
       currentRoom = null;
       mySeat = null;
       roomData = null;
