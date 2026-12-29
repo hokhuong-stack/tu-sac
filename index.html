@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tứ Sắc – Fire Farver</title>
+  <style>
+    :root {
+      --bg-dark: #0f1419;
+      --wood: #4a2c18;
+      --wood-dark: #2c180c;
+      --felt-light: #1e6b43;
+      --felt-dark: #0f3d24;
+      --gold: #f5c451;
+      --tray-bg: #161c24;
+      --card-w: 34px;
+      --card-h: 88px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100dvh;
+    }
+    .screen.active {
+      display: flex;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- LOBBY --- */
+    #lobby-screen {
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #1b3a2b, var(--bg-dark) 70%);
+    }
+
+    .lobby-card {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(22, 28, 36, 0.92);
+      border: 1px solid rgba(245, 196, 81, 0.3);
+      border-radius: 20px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .lobby-card h1 {
+      font-size: 2rem;
+      letter-spacing: 4px;
+      color: var(--gold);
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: #9aa8b6;
+      margin-bottom: 22px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid #2f3b4a;
+      background: #0f1419;
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      text-align: center;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--gold);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary {
+      width: 100%;
+      background: var(--gold);
+      color: #1a1405;
+    }
+    .btn.secondary {
+      background: #2b7a51;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .btn.ghost {
+      background: #26303c;
+      color: #cfd8e3;
+    }
+    .btn.small {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .divider {
+      margin: 16px 0;
+      color: #6c7a89;
+      font-size: 0.8rem;
+    }
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+    .join-row input {
+      margin-bottom: 0;
+      letter-spacing: 4px;
+      font-weight: 700;
+    }
+    .error-msg {
+      color: #ff6b6b;
+      font-size: 0.82rem;
+      min-height: 18px;
+      margin-top: 10px;
+    }
+
+    /* --- SPIL-LAYOUT (BORD ØVERST / KORT NEDERST) --- */
+    #game-screen {
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #0b0f13;
+    }
+
+    #board-zone {
+      flex: 1 1 56%;
+      padding: 10px 10px 6px 10px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .poker-table {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      height: 100%;
+      background: radial-gradient(circle at center, var(--felt-light) 0%, var(--felt-dark) 85%);
+      border: 10px solid var(--wood);
+      outline: 2px solid var(--wood-dark);
+      border-radius: 26px;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65), 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .poker-table::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(245, 196, 81, 0.25);
+      border-radius: 16px;
+      pointer-events: none;
+    }
+
+    /* Stole */
+    .seat {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      z-index: 2;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(15, 20, 25, 0.85);
+      border: 2px solid #556370;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .seat.occupied .avatar {
+      border-color: var(--gold);
+      background: #1d2733;
+    }
+    .seat-name {
+      background: rgba(0, 0, 0, 0.65);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      max-width: 80px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .seat-count {
+      font-size: 0.68rem;
+      color: var(--gold);
+    }
+
+    .seat-top    { top: 10px; left: 50%; transform: translateX(-50%); }
+    .seat-left   { left: 8px; top: 50%; transform: translateY(-50%); }
+    .seat-right  { right: 8px; top: 50%; transform: translateY(-50%); }
+    .seat-bottom { bottom: 8px; left: 50%; transform: translateX(-50%); }
+
+    /* Midten (Nọc & smidt kort) */
+    .table-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      gap: 14px;
+    }
+    .deck-pile, .discard-pile {
+      width: 44px;
+      height: 96px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .deck-pile {
+      background: #233140;
+      border: 2px solid var(--gold);
+      color: var(--gold);
+    }
+    .discard-pile {
+      border: 2px dashed rgba(255, 255, 255, 0.28);
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* --- HANDLINGSBJÆLKE --- */
+    #action-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #121820;
+      border-top: 1px solid #242f3d;
+      border-bottom: 1px solid #242f3d;
+      font-size: 0.8rem;
+    }
+    .room-badge strong {
+      color: var(--gold);
+      letter-spacing: 2px;
+    }
+    #status-text {
+      color: #aebbc9;
+      font-size: 0.76rem;
+      text-align: center;
+      flex: 1;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* --- NEDERSTE ~40%: KORTBAKKE --- */
+    #hand-zone {
+      flex: 0 0 38%;
+      background: var(--tray-bg);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .hand-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      padding-left: 8px;
+    }
+
+    /* De smalle Tứ sắc-kort */
+    .ts-card {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: 6px;
+      margin-left: -3px;
+      border: 1.5px solid rgba(0, 0, 0, 0.45);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 1px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .ts-card:first-child {
+      margin-left: 0;
+    }
+    .ts-card.selected {
+      transform: translateY(-14px);
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(245, 196, 81, 0.8);
+      z-index: 10;
+    }
+
+    .ts-card .hanzi {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+    .ts-card .label {
+      font-size: 0.52rem;
+      text-transform: uppercase;
+      letter-spacing: -0.3px;
+    }
+
+    /* De 4 klassiske farver */
+    .c-red    { background: #e03e36; color: #fff; }
+    .c-yellow { background: #f2c94c; color: #1f1a06; }
+    .c-white  { background: #f4f5f7; color: #1a1f26; }
+    .c-green  { background: #27ae60; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- LOBBY -->
+  <div id="lobby-screen" class="screen active">
+    <div class="lobby-card">
+      <h1>TỨ SẮC</h1>
+      <p class="subtitle">Fire farver · 4 spillere</p>
+
+      <input id="player-name" type="text" placeholder="Dit navn" maxlength="12" autocomplete="off" />
+
+      <button id="btn-create" class="btn primary">Opret rum</button>
+
+      <div class="divider"><span>eller</span></div>
+
+      <div class="join-row">
+        <input id="room-code-input" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Kode (3 tal)" />
+        <button id="btn-join" class="btn secondary">Deltag</button>
+      </div>
+
+      <p id="lobby-error" class="error-msg"></p>
+    </div>
+  </div>
+
+  <!-- SPIL -->
+  <div id="game-screen" class="screen">
+
+    <!-- ØVERSTE ~60%: BORD -->
+    <section id="board-zone">
+      <div class="poker-table">
+        <!-- Modstander øverst -->
+        <div class="seat seat-top" id="seat-pos-2">
+          <div class="avatar">?</div>
+          <div class="seat-name">Ledig</div>
+          <div class="seat-count"></div>
+        </div>
+
+        <!-- Modstander venstre -->
+        <div class="seat seat-left" id="seat-pos-1">
+          <div class="avatar">?</div>
+          <div class="seat-name">Ledig</div>
+          <div class="seat-count"></div>
+        </div>
+
+        <!-- Modstander højre -->
+        <div class="seat seat-right" id="seat-pos-3">
+          <div class="avatar">?</div>
+          <div class="seat-name">Ledig</div>
+          <div class="seat-count"></div>
+        </div>
+
+        <!-- Midten af bordet -->
+        <div class="table-center">
+          <div class="deck-pile" id="deck-pile">
+            <span>NỌC</span>
+            <small id="deck-count">112</small>
+          </div>
+          <div class="discard-pile" id="discard-pile">
+            <span>SMIDT</span>
+          </div>
+        </div>
+
+        <!-- Dig selv nederst -->
+        <div class="seat seat-bottom" id="seat-pos-0">
+          <div class="seat-name">Dig</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TYND STATUS- & KNAPBJÆLKE -->
+    <div id="action-bar">
+      <div class="room-badge">Rum: <strong id="display-room-code">---</strong></div>
+      <div id="status-text">Venter på spillere...</div>
+      <div class="action-buttons">
+        <button id="btn-start" class="btn small primary hidden">Start</button>
+        <button id="btn-leave" class="btn small ghost">Forlad</button>
+      </div>
+    </div>
+
+    <!-- NEDERSTE ~40%: DINE KORT -->
+    <section id="hand-zone">
+      <div class="hand-row" id="hand-row-1"></div>
+      <div class="hand-row" id="hand-row-2"></div>
+    </section>
+
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, update, remove, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // === INDSÆT DINE EGNE FIREBASE-NØGLER HER ===
+    const firebaseConfig = {
+      apiKey: "DIN_API_KEY",
+      authDomain: "DIT_PROJEKT.firebaseapp.com",
+      databaseURL: "https://DIT_PROJEKT-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "DIT_PROJEKT",
+      storageBucket: "DIT_PROJEKT.appspot.com",
+      messagingSenderId: "DIN_SENDER_ID",
+      appId: "DIN_APP_ID"
+    };
+    // =============================================
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Gem et fast spiller-ID lokalt, så man ikke smides ud ved refresh
+    let playerId = localStorage.getItem("ts_player_id");
+    if (!playerId) {
+      playerId = "p_" + Math.random().toString(36).substring(2, 10);
+      localStorage.setItem("ts_player_id", playerId);
+    }
+
+    let currentRoom = null;
+    let mySeat = null;
+    let roomRef = null;
+
+    // DOM-elementer
+    const lobbyScreen = document.getElementById("lobby-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const nameInput = document.getElementById("player-name");
+    const codeInput = document.getElementById("room-code-input");
+    const errorMsg = document.getElementById("lobby-error");
+    const displayCode = document.getElementById("display-room-code");
+    const statusText = document.getElementById("status-text");
+    const btnStart = document.getElementById("btn-start");
+
+    // Husk spillernavn
+    nameInput.value = localStorage.getItem("ts_player_name") || "";
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+    }
+
+    function generate3DigitCode() {
+      return Math.floor(100 + Math.random() * 900).toString();
+    }
+
+    // OPRET RUM
+    document.getElementById("btn-create").addEventListener("click", async () => {
+      const name = nameInput.value.trim();
+      if (!name) return showError("Indtast venligst dit navn.");
+      localStorage.setItem("ts_player_name", name);
+      showError("");
+
+      try {
+        let code = generate3DigitCode();
+        let snap = await get(ref(db, `rooms/${code}`));
+        while (snap.exists()) {
+          code = generate3DigitCode();
+          snap = await get(ref(db, `rooms/${code}`));
+        }
+
+        await set(ref(db, `rooms/${code}`), {
+          status: "lobby",
+          hostId: playerId,
+          createdAt: Date.now(),
+          players: {
+            "0": { id: playerId, name, joinedAt: Date.now() }
+          }
+        });
+
+        enterRoom(code, 0);
+      } catch (err) {
+        showError("Kunne ikke forbinde til Firebase. Tjek dine nøgler.");
+      }
+    });
+
+    // DELTAG I RUM
+    document.getElementById("btn-join").addEventListener("click", async () => {
+      const name = nameInput.value.trim();
+      const code = codeInput.value.trim();
+      if (!name) return showError("Indtast venligst dit navn.");
+      if (!/^\d{3}$/.test(code)) return showError("Koden skal være præcis 3 tal.");
+      localStorage.setItem("ts_player_name", name);
+      showError("");
+
+      try {
+        const rRef = ref(db, `rooms/${code}`);
+        const snap = await get(rRef);
+        if (!snap.exists()) return showError("Rummet findes ikke.");
+
+        const data = snap.val();
+        const players = data.players || {};
+
+        let assignedSeat = null;
+        for (let i = 0; i < 4; i++) {
+          if (players[i] && players[i].id === playerId) {
+            assignedSeat = i;
+            break;
+          }
+        }
+
+        if (assignedSeat === null) {
+          for (let i = 0; i < 4; i++) {
+            if (!players[i]) {
+              assignedSeat = i;
+              break;
+            }
+          }
+        }
+
+        if (assignedSeat === null) return showError("Bordet er fyldt (4/4).");
+
+        await update(ref(db, `rooms/${code}/players/${assignedSeat}`), {
+          id: playerId,
+          name,
+          joinedAt: Date.now()
+        });
+
+        enterRoom(code, assignedSeat);
+      } catch (err) {
+        showError("Kunne ikke forbinde til Firebase. Tjek dine nøgler.");
+      }
+    });
+
+    // GÅ IND I RUMMET
+    function enterRoom(code, seat) {
+      currentRoom = code;
+      mySeat = seat;
+      displayCode.textContent = code;
+      lobbyScreen.classList.remove("active");
+      gameScreen.classList.add("active");
+
+      renderDemoHand(); // 20 testkort til layout-tjek i Fase 1
+
+      roomRef = ref(db, `rooms/${code}`);
+      onValue(roomRef, (snap) => {
+        if (!snap.exists()) {
+          leaveRoom(false);
+          return;
+        }
+        renderRoom(snap.val());
+      });
+    }
+
+    // OPDATER BORDET
+    function renderRoom(data) {
+      const players = data.players || {};
+      let count = 0;
+
+      for (let s = 0; s < 4; s++) {
+        const p = players[s];
+        if (p) count++;
+        const relPos = (s - mySeat + 4) % 4;
+        const seatEl = document.getElementById(`seat-pos-${relPos}`);
+        const nameEl = seatEl.querySelector(".seat-name");
+        const avatarEl = seatEl.querySelector(".avatar");
+
+        if (p) {
+          seatEl.classList.add("occupied");
+          nameEl.textContent = relPos === 0 ? `${p.name} (Dig)` : p.name;
+          if (avatarEl) avatarEl.textContent = p.name.charAt(0).toUpperCase();
+        } else {
+          seatEl.classList.remove("occupied");
+          nameEl.textContent = "Ledig";
+          if (avatarEl) avatarEl.textContent = "?";
+        }
+      }
+
+      statusText.textContent = count < 4 ? `Venter (${count}/4)` : "Klar til spil!";
+      if (data.hostId === playerId && data.status === "lobby") {
+        btnStart.classList.remove("hidden");
+      } else {
+        btnStart.classList.add("hidden");
+      }
+    }
+
+    // FORLAD RUM
+    async function leaveRoom(removeFromDb = true) {
+      if (roomRef) off(roomRef);
+      if (removeFromDb && currentRoom !== null && mySeat !== null) {
+        await remove(ref(db, `rooms/${currentRoom}/players/${mySeat}`));
+      }
+      currentRoom = null;
+      mySeat = null;
+      gameScreen.classList.remove("active");
+      lobbyScreen.classList.add("active");
+    }
+    document.getElementById("btn-leave").addEventListener("click", () => leaveRoom(true));
+
+    // MIDLERTIDIG: 20 testkort så du kan teste layoutet i Fase 1
+    function renderDemoHand() {
+      const sample = [
+        { c: "red", h: "將", l: "Tướng" }, { c: "red", h: "士", l: "Sĩ" }, { c: "red", h: "象", l: "Tượng" },
+        { c: "red", h: "車", l: "Xe" }, { c: "red", h: "炮", l: "Pháo" },
+        { c: "yellow", h: "馬", l: "Mã" }, { c: "yellow", h: "馬", l: "Mã" }, { c: "yellow", h: "卒", l: "Tốt" },
+        { c: "yellow", h: "車", l: "Xe" }, { c: "yellow", h: "炮", l: "Pháo" },
+        { c: "white", h: "士", l: "Sĩ" }, { c: "white", h: "象", l: "Tượng" }, { c: "white", h: "車", l: "Xe" },
+        { c: "white", h: "卒", l: "Tốt" }, { c: "white", h: "卒", l: "Tốt" },
+        { c: "green", h: "將", l: "Tướng" }, { c: "green", h: "馬", l: "Mã" }, { c: "green", h: "炮", l: "Pháo" },
+        { c: "green", h: "卒", l: "Tốt" }, { c: "green", h: "卒", l: "Tốt" }
+      ];
+
+      const row1 = document.getElementById("hand-row-1");
+      const row2 = document.getElementById("hand-row-2");
+      row1.innerHTML = "";
+      row2.innerHTML = "";
+
+      sample.forEach((card, i) => {
+        const el = document.createElement("div");
+        el.className = `ts-card c-${card.c}`;
+        el.innerHTML = `<span class="hanzi">${card.h}</span><span class="label">${card.l}</span>`;
+        el.addEventListener("click", () => el.classList.toggle("selected"));
+        (i < 10 ? row1 : row2).appendChild(el);
+      });
+    }
+  </script>
+</body>
+</html>
