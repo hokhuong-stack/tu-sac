@@ -100,6 +100,10 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
     .btn.primary {
       width: 100%;
       background: var(--gold);
@@ -110,13 +114,17 @@
       color: #fff;
       white-space: nowrap;
     }
+    .btn.danger {
+      background: #d94343;
+      color: #fff;
+    }
     .btn.ghost {
       background: #26303c;
       color: #cfd8e3;
     }
     .btn.small {
       width: auto;
-      padding: 6px 12px;
+      padding: 7px 12px;
       font-size: 0.8rem;
       border-radius: 8px;
     }
@@ -199,24 +207,38 @@
       justify-content: center;
       font-weight: 700;
       font-size: 0.95rem;
+      transition: box-shadow 0.2s, border-color 0.2s;
     }
     .seat.occupied .avatar {
-      border-color: var(--gold);
+      border-color: #9aa8b6;
       background: #1d2733;
+    }
+    .seat.active-turn .avatar {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(245, 196, 81, 0.9);
     }
     .seat-name {
       background: rgba(0, 0, 0, 0.65);
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 10px;
       font-size: 0.72rem;
-      max-width: 80px;
+      max-width: 88px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      border: 1.5px solid transparent;
+    }
+    .seat-bottom.active-turn .seat-name {
+      border-color: var(--gold);
+      box-shadow: 0 0 10px rgba(245, 196, 81, 0.8);
+      color: var(--gold);
+      font-weight: 700;
     }
     .seat-count {
       font-size: 0.68rem;
       color: var(--gold);
+      font-weight: 600;
+      min-height: 14px;
     }
 
     .seat-top    { top: 10px; left: 50%; transform: translateX(-50%); }
@@ -231,11 +253,12 @@
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
-      gap: 14px;
+      gap: 16px;
+      align-items: center;
     }
     .deck-pile, .discard-pile {
-      width: 44px;
-      height: 96px;
+      width: 46px;
+      height: 100px;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
@@ -247,12 +270,44 @@
     }
     .deck-pile {
       background: #233140;
-      border: 2px solid var(--gold);
+      border: 2px solid #7f8c8d;
+      color: #cfd8e3;
+      cursor: default;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .deck-pile.can-draw {
+      border-color: var(--gold);
       color: var(--gold);
+      box-shadow: 0 0 16px rgba(245, 196, 81, 0.85);
+      cursor: pointer;
+    }
+    .deck-pile.can-draw:active {
+      transform: scale(0.95);
     }
     .discard-pile {
       border: 2px dashed rgba(255, 255, 255, 0.28);
       color: rgba(255, 255, 255, 0.45);
+      position: relative;
+    }
+    .discard-pile .ts-card {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: default;
+    }
+
+    .last-action-banner {
+      position: absolute;
+      bottom: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.55);
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      color: #e2e8f0;
+      white-space: nowrap;
+      pointer-events: none;
     }
 
     /* --- HANDLINGSBJÆLKE --- */
@@ -261,8 +316,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 6px 12px;
+      gap: 6px;
+      padding: 6px 10px;
       background: #121820;
       border-top: 1px solid #242f3d;
       border-bottom: 1px solid #242f3d;
@@ -277,6 +332,9 @@
       font-size: 0.76rem;
       text-align: center;
       flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .action-buttons {
       display: flex;
@@ -297,12 +355,16 @@
       overflow: hidden;
     }
 
+    .hand-placeholder {
+      color: #6c7a89;
+      font-size: 0.85rem;
+    }
+
     .hand-row {
       display: flex;
       justify-content: center;
       align-items: center;
       width: 100%;
-      padding-left: 8px;
     }
 
     /* De smalle Tứ sắc-kort */
@@ -321,6 +383,7 @@
       font-weight: 800;
       cursor: pointer;
       transition: transform 0.12s ease;
+      flex-shrink: 1;
     }
     .ts-card:first-child {
       margin-left: 0;
@@ -328,7 +391,7 @@
     .ts-card.selected {
       transform: translateY(-14px);
       border-color: var(--gold);
-      box-shadow: 0 0 12px rgba(245, 196, 81, 0.8);
+      box-shadow: 0 0 12px rgba(245, 196, 81, 0.9);
       z-index: 10;
     }
 
@@ -343,10 +406,10 @@
     }
 
     /* De 4 klassiske farver */
-    .c-red    { background: #e03e36; color: #fff; }
-    .c-yellow { background: #f2c94c; color: #1f1a06; }
-    .c-white  { background: #f4f5f7; color: #1a1f26; }
-    .c-green  { background: #27ae60; color: #fff; }
+    .c-R { background: #e03e36; color: #fff; }
+    .c-Y { background: #f2c94c; color: #1f1a06; }
+    .c-W { background: #f4f5f7; color: #1a1f26; }
+    .c-G { background: #27ae60; color: #fff; }
   </style>
 </head>
 <body>
@@ -410,6 +473,8 @@
           </div>
         </div>
 
+        <div id="last-action" class="last-action-banner hidden"></div>
+
         <!-- Dig selv nederst -->
         <div class="seat seat-bottom" id="seat-pos-0">
           <div class="seat-name">Dig</div>
@@ -422,6 +487,8 @@
       <div class="room-badge">Rum: <strong id="display-room-code">---</strong></div>
       <div id="status-text">Venter på spillere...</div>
       <div class="action-buttons">
+        <button id="btn-draw" class="btn small secondary hidden">Træk</button>
+        <button id="btn-discard" class="btn small danger hidden" disabled>Smid</button>
         <button id="btn-start" class="btn small primary hidden">Start</button>
         <button id="btn-leave" class="btn small ghost">Forlad</button>
       </div>
@@ -429,6 +496,7 @@
 
     <!-- NEDERSTE ~40%: DINE KORT -->
     <section id="hand-zone">
+      <div class="hand-placeholder" id="hand-placeholder">Tryk Start for at give kort...</div>
       <div class="hand-row" id="hand-row-1"></div>
       <div class="hand-row" id="hand-row-2"></div>
     </section>
@@ -454,7 +522,72 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // Gem et fast spiller-ID lokalt, så man ikke smides ud ved refresh
+    // Kort-definitioner (4 farver x 7 typer x 4 kopier = 112 kort)
+    const COLORS = ["R", "Y", "W", "G"];
+    const COLOR_ORDER = { R: 0, Y: 1, W: 2, G: 3 };
+    const COLOR_NAMES = { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" };
+    const RANKS = [
+      { hanzi: "將", label: "Tướng" },
+      { hanzi: "士", label: "Sĩ" },
+      { hanzi: "象", label: "Tượng" },
+      { hanzi: "車", label: "Xe" },
+      { hanzi: "炮", label: "Pháo" },
+      { hanzi: "馬", label: "Mã" },
+      { hanzi: "卒", label: "Tốt" }
+    ];
+
+    function createShuffledDeck() {
+      const deck = [];
+      for (const c of COLORS) {
+        for (let r = 0; r < RANKS.length; r++) {
+          for (let copy = 1; copy <= 4; copy++) {
+            deck.push(`${c}_${r}_${copy}`);
+          }
+        }
+      }
+      // Fisher-Yates shuffle
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function parseCard(cardId) {
+      const [color, rankStr] = cardId.split("_");
+      const rank = parseInt(rankStr, 10);
+      return { id: cardId, color, rank, ...RANKS[rank] };
+    }
+
+    function sortHand(hand) {
+      return [...hand].sort((a, b) => {
+        const ca = parseCard(a);
+        const cb = parseCard(b);
+        if (COLOR_ORDER[ca.color] !== COLOR_ORDER[cb.color]) {
+          return COLOR_ORDER[ca.color] - COLOR_ORDER[cb.color];
+        }
+        return ca.rank - cb.rank;
+      });
+    }
+
+    function buildCardElement(cardId, clickable = false) {
+      const c = parseCard(cardId);
+      const el = document.createElement("div");
+      el.className = `ts-card c-${c.color}`;
+      el.dataset.id = cardId;
+      el.innerHTML = `<span class="hanzi">${c.hanzi}</span><span class="label">${c.label}</span>`;
+      if (clickable) {
+        if (selectedCardId === cardId) el.classList.add("selected");
+        el.addEventListener("click", () => {
+          selectedCardId = selectedCardId === cardId ? null : cardId;
+          renderHand();
+          updateActionButtons();
+        });
+      }
+      return el;
+    }
+
+    // Spiller-ID gemmes lokalt
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -464,6 +597,8 @@
     let currentRoom = null;
     let mySeat = null;
     let roomRef = null;
+    let roomData = null;
+    let selectedCardId = null;
 
     // DOM-elementer
     const lobbyScreen = document.getElementById("lobby-screen");
@@ -473,9 +608,17 @@
     const errorMsg = document.getElementById("lobby-error");
     const displayCode = document.getElementById("display-room-code");
     const statusText = document.getElementById("status-text");
+    const deckPile = document.getElementById("deck-pile");
+    const deckCountEl = document.getElementById("deck-count");
+    const discardPile = document.getElementById("discard-pile");
+    const lastActionEl = document.getElementById("last-action");
     const btnStart = document.getElementById("btn-start");
+    const btnDraw = document.getElementById("btn-draw");
+    const btnDiscard = document.getElementById("btn-discard");
+    const handPlaceholder = document.getElementById("hand-placeholder");
+    const handRow1 = document.getElementById("hand-row-1");
+    const handRow2 = document.getElementById("hand-row-2");
 
-    // Husk spillernavn
     nameInput.value = localStorage.getItem("ts_player_name") || "";
 
     function showError(msg) {
@@ -484,6 +627,14 @@
 
     function generate3DigitCode() {
       return Math.floor(100 + Math.random() * 900).toString();
+    }
+
+    function getNextOccupiedSeat(players, currentSeat) {
+      for (let i = 1; i <= 4; i++) {
+        const next = (currentSeat + i) % 4;
+        if (players[next]) return next;
+      }
+      return currentSeat;
     }
 
     // OPRET RUM
@@ -542,6 +693,7 @@
         }
 
         if (assignedSeat === null) {
+          if (data.status === "playing") return showError("Spillet er allerede i gang.");
           for (let i = 0; i < 4; i++) {
             if (!players[i]) {
               assignedSeat = i;
@@ -568,11 +720,10 @@
     function enterRoom(code, seat) {
       currentRoom = code;
       mySeat = seat;
+      selectedCardId = null;
       displayCode.textContent = code;
       lobbyScreen.classList.remove("active");
       gameScreen.classList.add("active");
-
-      renderDemoHand(); // 20 testkort til layout-tjek i Fase 1
 
       roomRef = ref(db, `rooms/${code}`);
       onValue(roomRef, (snap) => {
@@ -580,13 +731,116 @@
           leaveRoom(false);
           return;
         }
-        renderRoom(snap.val());
+        roomData = snap.val();
+        renderRoom();
       });
     }
 
+    // START SPIL (GIV KORT)
+    btnStart.addEventListener("click", async () => {
+      if (!roomData || roomData.hostId !== playerId) return;
+      const players = roomData.players || {};
+      const deck = createShuffledDeck();
+      const updatedPlayers = {};
+
+      // Find dealeren (værten)
+      let dealerSeat = mySeat;
+
+      for (let s = 0; s < 4; s++) {
+        if (players[s]) {
+          const count = s === dealerSeat ? 21 : 20;
+          const hand = sortHand(deck.splice(0, count));
+          updatedPlayers[s] = {
+            ...players[s],
+            hand
+          };
+        }
+      }
+
+      selectedCardId = null;
+      await update(ref(db, `rooms/${currentRoom}`), {
+        status: "playing",
+        turn: dealerSeat,
+        phase: "discard", // Dealeren har 21 kort og starter med at smide
+        deck,
+        discardPile: [],
+        lastAction: `${players[dealerSeat].name} starter (21 kort)`,
+        players: updatedPlayers
+      });
+    });
+
+    // TRÆK KORT FRA NỌC
+    async function drawCard() {
+      if (!roomData || roomData.status !== "playing") return;
+      if (roomData.turn !== mySeat || roomData.phase !== "draw") return;
+
+      const deck = roomData.deck ? [...roomData.deck] : [];
+      if (deck.length === 0) {
+        await update(ref(db, `rooms/${currentRoom}`), {
+          status: "finished",
+          lastAction: "Nọc er tom – uafgjort!"
+        });
+        return;
+      }
+
+      const drawn = deck.pop();
+      const myHand = roomData.players[mySeat].hand ? [...roomData.players[mySeat].hand] : [];
+      myHand.push(drawn);
+      const sorted = sortHand(myHand);
+
+      // Marker det nytrukne kort automatisk, så det er let at spotte
+      selectedCardId = drawn;
+
+      const updates = {};
+      updates[`rooms/${currentRoom}/deck`] = deck;
+      updates[`rooms/${currentRoom}/players/${mySeat}/hand`] = sorted;
+      updates[`rooms/${currentRoom}/phase`] = "discard";
+      updates[`rooms/${currentRoom}/lastAction`] = `${roomData.players[mySeat].name} trak et kort`;
+      await update(ref(db), updates);
+    }
+
+    btnDraw.addEventListener("click", drawCard);
+    deckPile.addEventListener("click", drawCard);
+
+    // SMID VALGT KORT
+    btnDiscard.addEventListener("click", async () => {
+      if (!roomData || roomData.status !== "playing") return;
+      if (roomData.turn !== mySeat || roomData.phase !== "discard") return;
+      if (!selectedCardId) return;
+
+      const myHand = roomData.players[mySeat].hand ? [...roomData.players[mySeat].hand] : [];
+      const idx = myHand.indexOf(selectedCardId);
+      if (idx === -1) return;
+
+      const [removed] = myHand.splice(idx, 1);
+      const discard = roomData.discardPile ? [...roomData.discardPile] : [];
+      discard.push(removed);
+
+      const cardInfo = parseCard(removed);
+      const nextSeat = getNextOccupiedSeat(roomData.players, mySeat);
+      const deckLeft = roomData.deck ? roomData.deck.length : 0;
+
+      selectedCardId = null;
+
+      const updates = {};
+      updates[`rooms/${currentRoom}/players/${mySeat}/hand`] = myHand;
+      updates[`rooms/${currentRoom}/discardPile`] = discard;
+      updates[`rooms/${currentRoom}/lastAction`] = `${roomData.players[mySeat].name} smed ${cardInfo.label} (${COLOR_NAMES[cardInfo.color]})`;
+
+      if (deckLeft === 0) {
+        updates[`rooms/${currentRoom}/status`] = "finished";
+        updates[`rooms/${currentRoom}/lastAction`] = "Nọc er tom – spillet er slut!";
+      } else {
+        updates[`rooms/${currentRoom}/turn`] = nextSeat;
+        updates[`rooms/${currentRoom}/phase`] = "draw";
+      }
+
+      await update(ref(db), updates);
+    });
+
     // OPDATER BORDET
-    function renderRoom(data) {
-      const players = data.players || {};
+    function renderRoom() {
+      const players = roomData.players || {};
       let count = 0;
 
       for (let s = 0; s < 4; s++) {
@@ -596,24 +850,99 @@
         const seatEl = document.getElementById(`seat-pos-${relPos}`);
         const nameEl = seatEl.querySelector(".seat-name");
         const avatarEl = seatEl.querySelector(".avatar");
+        const countEl = seatEl.querySelector(".seat-count");
+
+        seatEl.classList.toggle("active-turn", roomData.status === "playing" && roomData.turn === s);
 
         if (p) {
           seatEl.classList.add("occupied");
           nameEl.textContent = relPos === 0 ? `${p.name} (Dig)` : p.name;
           if (avatarEl) avatarEl.textContent = p.name.charAt(0).toUpperCase();
+          if (countEl) {
+            const hLen = p.hand ? p.hand.length : 0;
+            countEl.textContent = roomData.status === "playing" ? `${hLen} kort` : "";
+          }
         } else {
           seatEl.classList.remove("occupied");
           nameEl.textContent = "Ledig";
           if (avatarEl) avatarEl.textContent = "?";
+          if (countEl) countEl.textContent = "";
         }
       }
 
-      statusText.textContent = count < 4 ? `Venter (${count}/4)` : "Klar til spil!";
-      if (data.hostId === playerId && data.status === "lobby") {
-        btnStart.classList.remove("hidden");
+      // Bunkens tæller
+      const deckLen = roomData.status === "lobby" ? 112 : (roomData.deck ? roomData.deck.length : 0);
+      deckCountEl.textContent = deckLen;
+
+      const isMyTurnToDraw = roomData.status === "playing" && roomData.turn === mySeat && roomData.phase === "draw";
+      deckPile.classList.toggle("can-draw", isMyTurnToDraw);
+
+      // Sidst smidte kort
+      const discard = roomData.discardPile || [];
+      discardPile.innerHTML = "";
+      if (discard.length > 0) {
+        discardPile.appendChild(buildCardElement(discard[discard.length - 1], false));
       } else {
-        btnStart.classList.add("hidden");
+        discardPile.innerHTML = "<span>SMIDT</span>";
       }
+
+      // Seneste handling
+      if (roomData.lastAction && roomData.status !== "lobby") {
+        lastActionEl.textContent = roomData.lastAction;
+        lastActionEl.classList.remove("hidden");
+      } else {
+        lastActionEl.classList.add("hidden");
+      }
+
+      // Statustekst
+      if (roomData.status === "lobby") {
+        statusText.textContent = count < 4 ? `Venter (${count}/4)` : "Klar til spil!";
+      } else if (roomData.status === "finished") {
+        statusText.textContent = "Spillet er slut";
+      } else {
+        const activePlayer = players[roomData.turn];
+        if (roomData.turn === mySeat) {
+          statusText.textContent = roomData.phase === "draw" ? "Din tur: Træk et kort" : "Din tur: Smid et kort";
+        } else {
+          statusText.textContent = `${activePlayer ? activePlayer.name : "..."}'s tur`;
+        }
+      }
+
+      updateActionButtons();
+      renderHand();
+    }
+
+    function updateActionButtons() {
+      const isHost = roomData && roomData.hostId === playerId;
+      const isPlaying = roomData && roomData.status === "playing";
+      const isMyTurn = isPlaying && roomData.turn === mySeat;
+
+      btnStart.classList.toggle("hidden", !(isHost && (roomData.status === "lobby" || roomData.status === "finished")));
+      btnStart.textContent = roomData.status === "finished" ? "Nyt spil" : "Start";
+
+      btnDraw.classList.toggle("hidden", !(isMyTurn && roomData.phase === "draw"));
+      btnDiscard.classList.toggle("hidden", !(isMyTurn && roomData.phase === "discard"));
+      btnDiscard.disabled = !selectedCardId;
+    }
+
+    function renderHand() {
+      handRow1.innerHTML = "";
+      handRow2.innerHTML = "";
+
+      if (!roomData || roomData.status === "lobby") {
+        handPlaceholder.classList.remove("hidden");
+        return;
+      }
+
+      handPlaceholder.classList.add("hidden");
+      const myPlayer = roomData.players && roomData.players[mySeat];
+      const hand = myPlayer && myPlayer.hand ? myPlayer.hand : [];
+
+      const splitAt = Math.ceil(hand.length / 2);
+      hand.forEach((cardId, i) => {
+        const el = buildCardElement(cardId, true);
+        (i < splitAt ? handRow1 : handRow2).appendChild(el);
+      });
     }
 
     // FORLAD RUM
@@ -624,37 +953,12 @@
       }
       currentRoom = null;
       mySeat = null;
+      roomData = null;
+      selectedCardId = null;
       gameScreen.classList.remove("active");
       lobbyScreen.classList.add("active");
     }
     document.getElementById("btn-leave").addEventListener("click", () => leaveRoom(true));
-
-    // MIDLERTIDIG: 20 testkort så du kan teste layoutet i Fase 1
-    function renderDemoHand() {
-      const sample = [
-        { c: "red", h: "將", l: "Tướng" }, { c: "red", h: "士", l: "Sĩ" }, { c: "red", h: "象", l: "Tượng" },
-        { c: "red", h: "車", l: "Xe" }, { c: "red", h: "炮", l: "Pháo" },
-        { c: "yellow", h: "馬", l: "Mã" }, { c: "yellow", h: "馬", l: "Mã" }, { c: "yellow", h: "卒", l: "Tốt" },
-        { c: "yellow", h: "車", l: "Xe" }, { c: "yellow", h: "炮", l: "Pháo" },
-        { c: "white", h: "士", l: "Sĩ" }, { c: "white", h: "象", l: "Tượng" }, { c: "white", h: "車", l: "Xe" },
-        { c: "white", h: "卒", l: "Tốt" }, { c: "white", h: "卒", l: "Tốt" },
-        { c: "green", h: "將", l: "Tướng" }, { c: "green", h: "馬", l: "Mã" }, { c: "green", h: "炮", l: "Pháo" },
-        { c: "green", h: "卒", l: "Tốt" }, { c: "green", h: "卒", l: "Tốt" }
-      ];
-
-      const row1 = document.getElementById("hand-row-1");
-      const row2 = document.getElementById("hand-row-2");
-      row1.innerHTML = "";
-      row2.innerHTML = "";
-
-      sample.forEach((card, i) => {
-        const el = document.createElement("div");
-        el.className = `ts-card c-${card.c}`;
-        el.innerHTML = `<span class="hanzi">${card.h}</span><span class="label">${card.l}</span>`;
-        el.addEventListener("click", () => el.classList.toggle("selected"));
-        (i < 10 ? row1 : row2).appendChild(el);
-      });
-    }
   </script>
 </body>
 </html>
