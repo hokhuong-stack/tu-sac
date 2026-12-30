@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v25)</title>
+  <title>Tứ Sắc – Fire Farver (v26)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -630,7 +630,7 @@
     }
 
     .seat-top    { top: 8px; left: 50%; transform: translateX(-50%); width: 148px; }
-    .seat-left   { left: 8px; top: 44%; transform: translateY(-50%); width: 92px; }
+    .seat-left   { left: 8px; top: 58%; transform: translateY(-50%); width: 92px; }
     .seat-right  { right: 8px; top: 44%; transform: translateY(-50%); width: 92px; }
     .seat-bottom { bottom: 8px; left: 50%; transform: translateX(-50%); width: 220px; }
 
@@ -728,56 +728,50 @@
       font-weight: 800;
     }
 
-    /* Midten (Nọc) – fri zone så modstandernes stik ses tydeligt */
+    /* Begge bunker (NỌC + vendt/smidt kort) samlet i øverste venstre hjørne */
     .table-center {
       position: absolute;
-      top: 53%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: 12px;
+      left: 12px;
+      transform: none;
       display: flex;
-      gap: 14px;
-      align-items: center;
-      z-index: 6;
-      padding: 6px 8px;
-      border-radius: 12px;
-      background: rgba(6, 20, 14, 0.78);
-      border: 1px solid rgba(245, 200, 91, 0.28);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+      gap: 6px;
+      align-items: flex-end;
+      z-index: 12;
+      padding: 5px 6px;
+      border-radius: 11px;
+      background: rgba(6, 20, 14, 0.88);
+      border: 1px solid rgba(245, 200, 91, 0.36);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
     }
     .deck-pile {
-      width: 46px;
-      height: 96px;
-      border-radius: 8px;
+      width: 36px;
+      height: 74px;
+      border-radius: 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 0.6rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      text-align: center;
-      position: relative;
-    }
-    /* Vendt/smidt kort – kompakt i øverste venstre hjørne af dugen */
-    .open-pile {
-      position: fixed;
-      width: 38px;
-      height: 78px;
-      border-radius: 7px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.54rem;
+      font-size: 0.52rem;
       font-weight: 800;
       letter-spacing: 0.6px;
       text-align: center;
-      z-index: 12;
+      position: relative;
     }
-    .poker-table > .open-pile {
-      position: absolute;
-      top: 14px;
-      left: 14px;
+    .open-pile {
+      width: 36px;
+      height: 74px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.52rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-align: center;
+      position: relative;
+      z-index: 12;
     }
     .deck-pile {
       background:
@@ -864,7 +858,7 @@
 
     .last-action-banner {
       position: absolute;
-      top: calc(53% + 66px);
+      top: 76%;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(7, 11, 14, 0.9);
@@ -1237,7 +1231,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v25</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v26</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1306,16 +1300,14 @@
           <div class="exposed-area" id="exposed-pos-3"></div>
         </div>
 
-        <!-- Vendt / smidt kort i øverste venstre hjørne -->
-        <div class="open-pile" id="open-pile">
-          <span>BORD</span>
-        </div>
-
-        <!-- Midten af bordet -->
+        <!-- Begge bunker (NỌC & vendt/smidt kort) i øverste venstre hjørne -->
         <div class="table-center">
           <div class="deck-pile" id="deck-pile">
             <span>NỌC</span>
             <small id="deck-count">112</small>
+          </div>
+          <div class="open-pile" id="open-pile">
+            <span>BORD</span>
           </div>
         </div>
 
@@ -1380,7 +1372,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v25",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v26",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1463,7 +1455,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v25",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v26",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1546,7 +1538,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v25",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v26",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2167,7 +2159,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v25-";
+    const ROOM_PREFIX = "tusac-dk-v26-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
