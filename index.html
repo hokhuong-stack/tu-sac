@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v21)</title>
+  <title>Tứ Sắc – Fire Farver (v22)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1189,7 +1189,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v21</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v22</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1330,7 +1330,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v21",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v22",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1413,7 +1413,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v21",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v22",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1496,7 +1496,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v21",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v22",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2117,7 +2117,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v21-";
+    const ROOM_PREFIX = "tusac-dk-v22-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -3188,7 +3188,6 @@
         if (roomData.phase === "claim") {
           statusText.textContent = t("claiming");
         } else {
-      } else {
         const activePlayer = players[roomData.turn];
         const myHand = (players[mySeat] && players[mySeat].hand) || [];
         const isWaitingOn20 = myHand.length > 0 && !(roomData.turn === mySeat && roomData.phase === "discard") && canWin(myHand);
