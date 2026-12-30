@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v38)</title>
+  <title>Tứ Sắc – Fire Farver (v39)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -683,13 +683,16 @@
       bottom: calc(100% + 6px);
       left: 50%;
       transform: translateX(-50%);
-      width: 196px;
-      max-width: calc(100vw - 265px);
-      max-height: 126px;
+      width: 220px;
+      max-width: calc(100vw - 210px);
+      max-height: 168px;
       overflow-y: auto;
       overflow-x: hidden;
-      justify-content: center;
-      align-content: flex-end;
+      display: flex;
+      flex-direction: column-reverse;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 3px;
       margin-bottom: 0;
       z-index: 6;
     }
@@ -702,18 +705,18 @@
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
     }
     .mini-card {
-      width: 14px;
-      height: 21px;
-      border-radius: 2.5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
       font-family: var(--font-hanzi);
-      font-size: 0.58rem;
+      font-size: 0.66rem;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 0.6px solid rgba(0, 0, 0, 0.5);
       box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.22);
-      margin-left: -1.5px;
+      margin-left: -1px;
     }
     .mini-card:first-child { margin-left: 0; }
     .meld-overflow-badge {
@@ -1236,7 +1239,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v38</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v39</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1377,7 +1380,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v38",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v39",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1460,7 +1463,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v38",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v39",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1543,7 +1546,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v38",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v39",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2217,7 +2220,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v38-";
+    const ROOM_PREFIX = "tusac-dk-v39-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -3215,7 +3218,19 @@
           if (exposedEl) {
             exposedEl.innerHTML = "";
             const melds = p.exposed || [];
-            melds.forEach(meld => exposedEl.appendChild(buildMiniMeld(meld)));
+            if (relPos === 0) {
+              const perRow = 3;
+              for (let i = 0; i < melds.length; i += perRow) {
+                const row = document.createElement("div");
+                row.style.display = "flex";
+                row.style.gap = "3px";
+                row.style.justifyContent = "center";
+                melds.slice(i, i + perRow).forEach(meld => row.appendChild(buildMiniMeld(meld)));
+                exposedEl.appendChild(row);
+              }
+            } else {
+              melds.forEach(meld => exposedEl.appendChild(buildMiniMeld(meld)));
+            }
           }
         } else {
           seatEl.classList.remove("occupied");
