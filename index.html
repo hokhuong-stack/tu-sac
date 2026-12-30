@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (Fase 3)</title>
+  <title>Tứ Sắc – Fire Farver (v4)</title>
   <style>
     :root {
       --bg-dark: #0f1419;
@@ -426,7 +426,7 @@
       align-items: center;
     }
 
-    /* --- NEDERSTE ~40%: KORTBAKKE --- */
+    /* --- NEDERSTE ~38%: KORTBAKKE --- */
     #hand-zone {
       flex: 0 0 38%;
       background: var(--tray-bg);
@@ -474,6 +474,9 @@
     .ts-card:first-child {
       margin-left: 0;
     }
+    .ts-card.group-gap {
+      margin-left: 7px;
+    }
     .ts-card.selected {
       transform: translateY(-14px);
       border-color: var(--gold);
@@ -510,7 +513,7 @@
     .c-W { background: #f4f5f7; color: #1a1f26; }
     .c-G { background: #27ae60; color: #fff; }
 
-    /* Modal til valg af Ăn-stik eller vinder */
+    /* Modal til valg af Ăn-kombination eller vinder */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -567,7 +570,7 @@
   <div id="lobby-screen" class="screen active">
     <div class="lobby-card">
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · 4 spillere · Fase 3</p>
+      <p class="subtitle">Fire farver · 4 spillere · v4</p>
 
       <input id="player-name" type="text" placeholder="Dit navn" maxlength="12" autocomplete="off" />
 
@@ -660,7 +663,7 @@
 
   </div>
 
-  <!-- MODAL TIL VALG AF Ăn-KOMBINAION -->
+  <!-- MODAL TIL VALG AF Ăn-KOMBINATION -->
   <div id="claim-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <h3>Vælg dit stik (Ăn)</h3>
@@ -741,10 +744,14 @@
       return `${c.label} (${COLOR_NAMES[c.color]})`;
     }
 
+    // Sortering (v4): Alle ikke-Tốt først efter farve & rang, og alle Tốt samlet til sidst efter farve!
     function sortHand(hand) {
       return [...hand].sort((a, b) => {
         const ca = parseCard(a);
         const cb = parseCard(b);
+        const aIsTot = ca.rank === 6 ? 1 : 0;
+        const bIsTot = cb.rank === 6 ? 1 : 0;
+        if (aIsTot !== bIsTot) return aIsTot - bIsTot;
         if (COLOR_ORDER[ca.color] !== COLOR_ORDER[cb.color]) {
           return COLOR_ORDER[ca.color] - COLOR_ORDER[cb.color];
         }
@@ -771,7 +778,6 @@
     // Tjekker om en hånd kan opdeles 100% i gyldige Tứ sắc-grupper (Tới!)
     function canWin(hand) {
       if (!hand || hand.length === 0) return true;
-      // Tæl pr. (color, rank): index = colorIdx * 7 + rank
       const counts = new Array(28).fill(0);
       for (const id of hand) {
         const c = parseCard(id);
@@ -783,10 +789,7 @@
     function solveCounts(counts) {
       let idx = -1;
       for (let i = 0; i < 28; i++) {
-        if (counts[i] > 0) {
-          idx = i;
-          break;
-        }
+        if (counts[i] > 0) { idx = i; break; }
       }
       if (idx === -1) return true;
 
@@ -842,7 +845,6 @@
           if (counts[ci * 7 + 6] > 0) avail.push(ci);
         }
         if (avail.length >= 3) {
-          // Prøv alle 3-farve-kombinationer der indeholder nuværende colorIdx
           for (let a = 0; a < avail.length; a++) {
             for (let b = a + 1; b < avail.length; b++) {
               for (let d = b + 1; d < avail.length; d++) {
@@ -901,7 +903,7 @@
         });
       }
 
-      // 3) Khạp/Triplet: har et par (2 ens) og tager det 3. kort
+      // 3) 3 ens: har et par (2 ens) og tager det 3. kort
       if (sameCards.length === 2) {
         options.push({
           type: "pair3",
@@ -911,7 +913,7 @@
         });
       }
 
-      // 4) Par (kun hvis man ikke må tage stige – eller som ekstra mulighed for næste i rækken / ved eget kort)
+      // 4) Par (2 ens)
       if (sameCards.length === 1) {
         options.push({
           type: "pair2",
@@ -951,8 +953,8 @@
           }
         }
 
-        // Tốt i 3 forskellige farver
-        if (open.rank === 6) {
+        // Tốt i forskellige farver (v4 FIX: kun hvis du IKKE allerede har den farve Tốt på hånden!)
+        if (open.rank === 6 && sameCards.length === 0) {
           const otherColors = COLORS.filter(c => c !== open.color && usable(`${c}_6`));
           if (otherColors.length >= 2) {
             options.push({
@@ -969,11 +971,12 @@
     }
 
     // --- UI-HJÆLPERE ---
-    function buildCardElement(cardId, clickable = false, isLocked = false) {
+    function buildCardElement(cardId, clickable = false, isLocked = false, hasGap = false) {
       const c = parseCard(cardId);
       const el = document.createElement("div");
       el.className = `ts-card c-${c.color}`;
       if (isLocked) el.classList.add("locked");
+      if (hasGap) el.classList.add("group-gap");
       el.dataset.id = cardId;
       el.innerHTML = `${isLocked ? '<span class="lock-icon">🔒</span>' : ''}<span class="hanzi">${c.hanzi}</span><span class="label">${c.label}</span>`;
       if (clickable && !isLocked) {
@@ -1058,7 +1061,6 @@
 
     async function saveRoomUpdate(updates) {
       if (isBotGame) {
-        // Anvend opdateringer lokalt
         for (const [k, v] of Object.entries(updates)) {
           if (k === "players") roomData.players = v;
           else roomData[k] = v;
@@ -1101,7 +1103,6 @@
       const locked = findLockedKeys(hand);
       const candidates = hand.filter(id => !locked.has(parseCard(id).key));
       const pool = candidates.length > 0 ? candidates : hand;
-      // Undgå helst at smide Tướng (rank 0)
       const nonGeneral = pool.filter(id => parseCard(id).rank !== 0);
       const finalPool = nonGeneral.length > 0 ? nonGeneral : pool;
       return finalPool[Math.floor(Math.random() * finalPool.length)];
@@ -1111,7 +1112,6 @@
       clearTimeout(botTimer);
       if (!isBotGame || !roomData || roomData.status !== "playing") return;
 
-      // Hvis vi er i claim-fasen (et kort ligger åbent på bordet)
       if (roomData.phase === "claim" && roomData.openCard) {
         const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
         const myOpts = getClaimOptions(
@@ -1120,10 +1120,9 @@
           nextSeat === mySeat,
           roomData.openSource === "flip" && roomData.openFrom === mySeat
         );
-        // Hvis spilleren selv har en Ăn-mulighed, venter vi på brugerens klik!
+        // Hvis spilleren selv har en Ăn-mulighed og ikke har trykket Spring endnu, venter vi
         if (myOpts.length > 0 && !(roomData.passed && roomData.passed[mySeat])) return;
 
-        // Ellers lader vi bottene tjekke om de kan Tới eller Ăn
         botTimer = setTimeout(() => {
           if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return;
 
@@ -1149,7 +1148,6 @@
           if (bestClaim) {
             executeClaim(bestClaim.seat, bestClaim.opt);
           } else {
-            // Ingen ville have kortet -> turen går videre til nextSeat (vend nyt kort)
             roomData.openCard = null;
             roomData.openFrom = null;
             roomData.openSource = null;
@@ -1164,7 +1162,7 @@
             renderRoom();
             scheduleBotAction();
           }
-        }, 700);
+        }, 550);
         return;
       }
 
@@ -1305,7 +1303,6 @@
     document.getElementById("btn-winner-new").addEventListener("click", startGame);
     document.getElementById("btn-winner-close").addEventListener("click", () => winnerModal.classList.add("hidden"));
 
-    // Vend øverste kort fra Nọc åbent på bordet
     async function flipFromDeck(seat) {
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.turn !== seat || roomData.phase !== "draw") return;
@@ -1333,7 +1330,6 @@
     btnDraw.addEventListener("click", () => flipFromDeck(mySeat));
     deckPile.addEventListener("click", () => flipFromDeck(mySeat));
 
-    // Smid et kort åbent på bordet
     async function discardCard(seat, cardId) {
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.turn !== seat || roomData.phase !== "discard") return;
@@ -1363,7 +1359,6 @@
       if (selectedCardId) discardCard(mySeat, selectedCardId);
     });
 
-    // Udfør Ăn / Tới på det åbne kort
     async function executeClaim(seat, opt) {
       claimModal.classList.add("hidden");
       const players = JSON.parse(JSON.stringify(roomData.players));
@@ -1380,7 +1375,6 @@
         return;
       }
 
-      // Fjern de brugte kort fra hånden og læg stikket SYNLIGT på bordet
       const hand = p.hand || [];
       for (const cid of opt.cardsFromHand) {
         const i = hand.indexOf(cid);
@@ -1398,13 +1392,12 @@
         openSource: null,
         passed: null,
         turn: seat,
-        phase: "discard", // Efter Ăn skal man altid smide 1 kort
+        phase: "discard",
         lastAction: `${p.name} tog ${opt.label}`
       });
       if (isBotGame) scheduleBotAction();
     }
 
-    // Brugeren trykker Tới på egen hånd (f.eks. fra start)
     btnToi.addEventListener("click", async () => {
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.phase === "claim" && roomData.openCard) {
@@ -1422,7 +1415,6 @@
       }
     });
 
-    // Brugeren trykker Ăn
     btnAn.addEventListener("click", () => {
       if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return;
       const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
@@ -1451,7 +1443,6 @@
 
     document.getElementById("btn-modal-cancel").addEventListener("click", () => claimModal.classList.add("hidden"));
 
-    // Brugeren trykker Spring over
     btnPass.addEventListener("click", async () => {
       if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return;
       const passed = { ...(roomData.passed || {}) };
@@ -1462,7 +1453,6 @@
         renderRoom();
         scheduleBotAction();
       } else {
-        // I online-mode: hvis vi er næste i rækken eller ingen andre skal have den, send videre
         const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
         await saveRoomUpdate({
           passed,
@@ -1519,7 +1509,6 @@
       const isMyDraw = roomData.status === "playing" && roomData.turn === mySeat && roomData.phase === "draw";
       deckPile.classList.toggle("can-draw", isMyDraw);
 
-      // Åbent kort på bordet (vendt fra Nọc eller smidt)
       openPile.innerHTML = "";
       if (roomData.openCard) {
         openPile.classList.add("has-card");
@@ -1527,7 +1516,7 @@
         badge.className = "open-badge";
         badge.textContent = roomData.openSource === "flip" ? "VENDT" : "SMIDT";
         openPile.appendChild(badge);
-        openPile.appendChild(buildCardElement(roomData.openCard, false, false));
+        openPile.appendChild(buildCardElement(roomData.openCard, false, false, false));
       } else {
         openPile.classList.remove("has-card");
         openPile.innerHTML = "<span>BORD</span>";
@@ -1540,7 +1529,6 @@
         lastActionEl.classList.add("hidden");
       }
 
-      // Status
       if (roomData.status === "lobby") {
         statusText.textContent = count < 4 ? `Venter (${count}/4)` : "Klar til spil!";
       } else if (roomData.status === "finished") {
@@ -1603,15 +1591,25 @@
 
       handPlaceholder.classList.add("hidden");
       const myPlayer = roomData.players && roomData.players[mySeat];
-      const hand = myPlayer && myPlayer.hand ? myPlayer.hand : [];
+      const hand = sortHand(myPlayer && myPlayer.hand ? myPlayer.hand : []);
       const lockedKeys = findLockedKeys(hand);
 
       const splitAt = Math.ceil(hand.length / 2);
-      hand.forEach((cardId, i) => {
-        const isLocked = lockedKeys.has(parseCard(cardId).key);
-        const el = buildCardElement(cardId, true, isLocked);
-        (i < splitAt ? handRow1 : handRow2).appendChild(el);
-      });
+
+      const appendRow = (rowEl, cards) => {
+        let prevGroup = null;
+        cards.forEach((cardId, idx) => {
+          const c = parseCard(cardId);
+          const groupKey = c.rank === 6 ? "TOT" : c.color;
+          const hasGap = idx > 0 && prevGroup !== groupKey;
+          prevGroup = groupKey;
+          const isLocked = lockedKeys.has(c.key);
+          rowEl.appendChild(buildCardElement(cardId, true, isLocked, hasGap));
+        });
+      };
+
+      appendRow(handRow1, hand.slice(0, splitAt));
+      appendRow(handRow2, hand.slice(splitAt));
     }
 
     // --- FORLAD RUM ---
