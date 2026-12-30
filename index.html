@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v15)</title>
+  <title>Tứ Sắc – Fire Farver (v16)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -629,7 +629,7 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    .seat-top    { top: 7px; left: 50%; transform: translateX(-50%); }
+    .seat-top    { top: 4px; left: 50%; transform: translateX(-50%); }
     .seat-left   { left: 6px; top: 50%; transform: translateY(-50%); }
     .seat-right  { right: 6px; top: 50%; transform: translateY(-50%); }
     .seat-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -678,7 +678,7 @@
     /* Midten (Nọc & åbent/smidt kort) */
     .table-center {
       position: absolute;
-      top: 50%;
+      top: 55%;
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
@@ -1153,7 +1153,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v15</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v16</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1294,7 +1294,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v15",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v16",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1339,6 +1339,8 @@
         noWinnerDesc: "Alle kort er gået op i gyldige sæt (Tới).",
         otherTurn: (name) => `${name}'s tur`,
         claimDesc: (card) => `Kort på bordet: ${card}`,
+        claimFromSource: (name, srcKind) => `${name} (${srcKind})`,
+        claimStolenMsg: (winner, optLabel) => `⚡ ${winner} overtog: ${optLabel}`,
         flippedMsg: (name, card) => `${name} vendte ${card}`,
         discardedMsg: (name, card) => `${name} smed ${card}`,
         claimedMsg: (name, label) => `${name} tog ${label}`,
@@ -1373,7 +1375,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v15",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v16",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1418,6 +1420,8 @@
         noWinnerDesc: "Tất cả lá bài đã xếp thành bộ hợp lệ (Tới).",
         otherTurn: (name) => `Lượt của ${name}`,
         claimDesc: (card) => `Bài trên bàn: ${card}`,
+        claimFromSource: (name, srcKind) => `${name} (${srcKind})`,
+        claimStolenMsg: (winner, optLabel) => `⚡ ${winner} giành ăn: ${optLabel}`,
         flippedMsg: (name, card) => `${name} lật ${card}`,
         discardedMsg: (name, card) => `${name} đánh ${card}`,
         claimedMsg: (name, label) => `${name} ăn ${label}`,
@@ -1452,7 +1456,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v15",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v16",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -1497,6 +1501,8 @@
         noWinnerDesc: "All cards formed valid sets (Tới).",
         otherTurn: (name) => `${name}'s turn`,
         claimDesc: (card) => `Card on table: ${card}`,
+        claimFromSource: (name, srcKind) => `${name} (${srcKind})`,
+        claimStolenMsg: (winner, optLabel) => `⚡ ${winner} claimed: ${optLabel}`,
         flippedMsg: (name, card) => `${name} flipped ${card}`,
         discardedMsg: (name, card) => `${name} discarded ${card}`,
         claimedMsg: (name, label) => `${name} claimed ${label}`,
@@ -1628,7 +1634,7 @@
       return el ? !!el.checked : true;
     }
 
-    function countHandKhapQuanRebate(hand) {
+    function countHandKhapQuanRebate(hand, exposed = []) {
       const counts = {};
       for (const id of (hand || [])) {
         const k = parseCard(id).key;
@@ -1639,6 +1645,14 @@
       for (const cnt of Object.values(counts)) {
         if (cnt === 3) { rebate += 3; groups++; }
         else if (cnt >= 4) { rebate += 8; groups++; }
+      }
+      for (const meld of (exposed || [])) {
+        if (!Array.isArray(meld) || meld.length !== 4) continue;
+        const first = parseCard(meld[0]);
+        if (meld.every(cid => parseCard(cid).key === first.key)) {
+          rebate += 8;
+          groups++;
+        }
       }
       return { rebate, groups };
     }
@@ -1870,7 +1884,7 @@
       if (sameCards.length === 3) {
         options.push({ type: "quan", key: open.key, openCard: openCardId, cardsFromHand: sameCards.slice(0, 3), tier: 3, priority: 30 });
       }
-      if (sameCards.length === 2) {
+      if (sameCards.length === 2 && open.rank !== 0) {
         options.push({ type: "pair3", key: open.key, openCard: openCardId, cardsFromHand: sameCards.slice(0, 2), tier: 2, priority: 20 });
       }
 
@@ -2018,7 +2032,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v15-";
+    const ROOM_PREFIX = "tusac-dk-v16-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -2040,6 +2054,8 @@
     let disconnectAutoTimer = null;
     let pendingClaims = {};     // seat -> { opt, seat }
     let winnerModalDismissed = false;
+    let lastClaimContestNotice = null;
+    let claimContestTimer = null;
 
     // DOM
     const lobbyScreen = document.getElementById("lobby-screen");
@@ -2186,6 +2202,8 @@
 
     function scheduleDisconnectedAutoPlay() {
       clearTimeout(disconnectAutoTimer);
+      clearTimeout(claimContestTimer);
+      lastClaimContestNotice = null;
       if (isBotGame || !isHost || !roomData || roomData.status !== "playing") return;
       if (roomData.phase === "claim") return;
       const active = roomData.players[roomData.turn];
@@ -2250,7 +2268,7 @@
         if (s === seat) return;
         const pl = roomData.players[s];
         if (!pl) return;
-        const reb = rebateEnabled ? countHandKhapQuanRebate(pl.hand) : { rebate: 0, groups: 0 };
+        const reb = rebateEnabled ? countHandKhapQuanRebate(pl.hand, pl.exposed) : { rebate: 0, groups: 0 };
         const netLoss = Math.max(1, pts - reb.rebate);
         pl.score = (pl.score || 0) - netLoss;
         totalWin += netLoss;
@@ -2451,7 +2469,21 @@
               }
             }
             const winnerClaim = pickHighestPriorityClaim(claims);
-            if (winnerClaim) applyClaimOnHost(winnerClaim.seat, winnerClaim.opt);
+            if (winnerClaim) {
+              const stolenByOther = winnerClaim.seat !== mySeat;
+              applyClaimOnHost(winnerClaim.seat, winnerClaim.opt);
+              if (stolenByOther) {
+                clearTimeout(botTimer);
+                lastClaimContestNotice = { key: "claimStolenMsg", args: [roomData.players[winnerClaim.seat].name, { claimOpt: winnerClaim.opt }] };
+                renderRoom();
+                clearTimeout(claimContestTimer);
+                claimContestTimer = setTimeout(() => {
+                  lastClaimContestNotice = null;
+                  renderRoom();
+                  scheduleBotAction();
+                }, 2200);
+              }
+            }
           } else {
             applyClaimOnHost(seat, opt);
           }
@@ -2842,7 +2874,10 @@
       if (opts.length === 1) {
         dispatchAction({ kind: "claim", opt: opts[0] });
       } else if (opts.length > 1) {
-        claimModalDesc.textContent = t("claimDesc", cardDisplay(roomData.openCard));
+        const srcPlayer = roomData.players && roomData.players[roomData.openFrom];
+        const srcTag = roomData.openSource === "flip" ? t("flippedBadge") : t("discardedBadge");
+        const srcInfo = srcPlayer ? ` · ${t("claimFromSource", srcPlayer.name, srcTag)}` : "";
+        claimModalDesc.textContent = `${t("claimDesc", cardDisplay(roomData.openCard))}${srcInfo}`;
         claimOptionsEl.innerHTML = "";
         opts.forEach(opt => {
           const b = document.createElement("button");
@@ -2928,7 +2963,10 @@
         openPile.innerHTML = `<span>${t("boardLabel")}</span>`;
       }
 
-      if (roomData.lastAction && roomData.status !== "lobby") {
+      if (lastClaimContestNotice && roomData.status === "playing") {
+        lastActionEl.textContent = formatLastAction(lastClaimContestNotice);
+        lastActionEl.classList.remove("hidden");
+      } else if (roomData.lastAction && roomData.status !== "lobby") {
         lastActionEl.textContent = formatLastAction(roomData.lastAction);
         lastActionEl.classList.remove("hidden");
       } else {
@@ -3036,6 +3074,12 @@
 
       const splitAt = Math.ceil(hand.length / 2);
 
+      const hasAnyFreeNonTuong = hand.some(id => {
+        const pc = parseCard(id);
+        return !lockedKeys.has(pc.key) && pc.rank !== 0;
+      });
+      const hasAnyFreeCard = hand.some(id => !lockedKeys.has(parseCard(id).key));
+
       const appendRow = (rowEl, cards) => {
         let prevGroup = null;
         cards.forEach((cardId, idx) => {
@@ -3043,7 +3087,12 @@
           const groupKey = c.rank === 6 ? "TOT" : c.color;
           const hasGap = idx > 0 && prevGroup !== groupKey;
           prevGroup = groupKey;
-          const isLocked = lockedKeys.has(c.key) || c.rank === 0;
+          let isLocked = lockedKeys.has(c.key) || c.rank === 0;
+          if (!hasAnyFreeNonTuong && hasAnyFreeCard) {
+            isLocked = lockedKeys.has(c.key);
+          } else if (!hasAnyFreeCard) {
+            isLocked = false;
+          }
           rowEl.appendChild(buildCardElement(cardId, true, isLocked, hasGap));
         });
       };
