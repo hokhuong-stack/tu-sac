@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v23)</title>
+  <title>Tứ Sắc – Fire Farver (v24)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1213,7 +1213,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v23</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v24</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1354,7 +1354,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v23",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v24",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1437,7 +1437,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v23",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v24",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1520,7 +1520,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v23",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v24",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -1974,27 +1974,28 @@
         if (!byKey[k]) byKey[k] = [];
         byKey[k].push(id);
       }
+      const protectedCards = findProtectedHandCards(hand);
       const sameCards = byKey[open.key] || [];
+      const unprotectedSame = sameCards.filter(id => !protectedCards.has(id));
 
-      // Alle kan tage ved Tới (tier 4), 3-ens -> Quàn (tier 3) og 2-ens -> 3 ens (tier 2)
+      // Alle kan tage ved Tới (tier 4) – undtagelsen hvor hele hånden går op
       if (canWin([...hand, openCardId])) {
         options.push({ type: "toi", cardsFromHand: [], tier: 4, priority: 100, openCard: openCardId });
       }
-      if (sameCards.length === 3) {
+      if (sameCards.length === 3 && open.rank === 0) {
         options.push({ type: "quan", key: open.key, openCard: openCardId, cardsFromHand: sameCards.slice(0, 3), tier: 3, priority: 30 });
       }
-      if (sameCards.length === 2 && open.rank !== 0) {
-        options.push({ type: "pair3", key: open.key, openCard: openCardId, cardsFromHand: sameCards.slice(0, 2), tier: 2, priority: 20 });
+      if (unprotectedSame.length === 2 && open.rank !== 0) {
+        options.push({ type: "pair3", key: open.key, openCard: openCardId, cardsFromHand: unprotectedSame.slice(0, 2), tier: 2, priority: 20 });
       }
 
       // Almindeligt Ăn (tier 1: par, stiger, Tốt) kun for venderen (isSelfFlip) eller næste spiller i rækken (isNextInTurn).
-      // De andre to må kun tage, hvis de har Tới, 3-ens (Quàn) eller 2-ens (pair3).
+      // De andre to må kun tage, hvis de har Tới, Quàn på Tướng eller 2 ubeskyttede ens (pair3).
       if (isNextInTurn || isSelfFlip) {
-        if (sameCards.length === 1 && open.rank !== 0) {
-          options.push({ type: "pair2", key: open.key, openCard: openCardId, cardsFromHand: [sameCards[0]], tier: 1, priority: 15 });
+        if (unprotectedSame.length >= 1 && sameCards.length < 3 && open.rank !== 0) {
+          options.push({ type: "pair2", key: open.key, openCard: openCardId, cardsFromHand: [unprotectedSame[0]], tier: 1, priority: 15 });
         }
 
-        const protectedCards = findProtectedHandCards(hand);
         const pickUnprotected = (k) => {
           if (locked.has(k) || !byKey[k]) return null;
           return byKey[k].find(id => !protectedCards.has(id)) || null;
@@ -2014,13 +2015,16 @@
           }
         }
         if (open.rank === 6 && sameCards.length === 0) {
-          const usable = (k) => !locked.has(k) && byKey[k] && byKey[k].length > 0;
-          const otherColors = COLORS.filter(c => c !== open.color && usable(`${c}_6`));
+          const otherColors = COLORS.filter(c => c !== open.color && pickUnprotected(`${c}_6`));
           if (otherColors.length >= 3) {
             options.push({
               type: "tot4",
               colors: [open.color, otherColors[0], otherColors[1], otherColors[2]],
-              cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0], byKey[`${otherColors[2]}_6`][0]],
+              cardsFromHand: [
+                pickUnprotected(`${otherColors[0]}_6`),
+                pickUnprotected(`${otherColors[1]}_6`),
+                pickUnprotected(`${otherColors[2]}_6`)
+              ],
               tier: 1,
               priority: 12
             });
@@ -2029,7 +2033,10 @@
             options.push({
               type: "tot",
               colors: [open.color, otherColors[0], otherColors[1]],
-              cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0]],
+              cardsFromHand: [
+                pickUnprotected(`${otherColors[0]}_6`),
+                pickUnprotected(`${otherColors[1]}_6`)
+              ],
               tier: 1,
               priority: 10
             });
@@ -2141,7 +2148,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v23-";
+    const ROOM_PREFIX = "tusac-dk-v24-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -2490,6 +2497,11 @@
         return;
       }
 
+      const protectedSet = findProtectedHandCards(p.hand || []);
+      const allowProtected = opt.type === "quan" && parseCard(roomData.openCard || "").rank === 0;
+      if (!allowProtected && (opt.cardsFromHand || []).some(cid => protectedSet.has(cid))) {
+        return;
+      }
       for (const cid of opt.cardsFromHand) {
         const i = p.hand.indexOf(cid);
         if (i !== -1) p.hand.splice(i, 1);
@@ -3288,6 +3300,11 @@
 
       const splitAt = Math.ceil(hand.length / 2);
 
+      const protectedCards = findProtectedHandCards(hand);
+      const hasAnyFreeUngroupedNonTuong = hand.some(id => {
+        const pc = parseCard(id);
+        return !lockedKeys.has(pc.key) && !protectedCards.has(id) && pc.rank !== 0;
+      });
       const hasAnyFreeNonTuong = hand.some(id => {
         const pc = parseCard(id);
         return !lockedKeys.has(pc.key) && pc.rank !== 0;
@@ -3301,11 +3318,15 @@
           const groupKey = c.rank === 6 ? "TOT" : c.color;
           const hasGap = idx > 0 && prevGroup !== groupKey;
           prevGroup = groupKey;
-          let isLocked = lockedKeys.has(c.key) || c.rank === 0;
-          if (!hasAnyFreeNonTuong && hasAnyFreeCard) {
+          let isLocked = lockedKeys.has(c.key) || protectedCards.has(cardId) || c.rank === 0;
+          if (hasAnyFreeUngroupedNonTuong) {
+            // standard strict protection
+          } else if (!hasAnyFreeNonTuong && hasAnyFreeCard) {
             isLocked = lockedKeys.has(c.key);
           } else if (!hasAnyFreeCard) {
             isLocked = false;
+          } else {
+            isLocked = lockedKeys.has(c.key) || c.rank === 0;
           }
           rowEl.appendChild(buildCardElement(cardId, true, isLocked, hasGap));
         });
