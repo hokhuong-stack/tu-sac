@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v29)</title>
+  <title>Tứ Sắc – Fire Farver (v30)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1235,7 +1235,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v29</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v30</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1376,7 +1376,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v29",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v30",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1459,7 +1459,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v29",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v30",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1542,7 +1542,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v29",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v30",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -1980,37 +1980,6 @@
         }
       }
 
-      // 3. Par (2 ens) på hånden
-      for (const ids of Object.values(byKey)) {
-        const free = ids.filter(id => !protectedIds.has(id));
-        if (free.length >= 2) {
-          free.slice(0, 2).forEach(id => protectedIds.add(id));
-        }
-      }
-
-      // 4. Delvise stiger (2 ud af 3 i samme farve, f.eks. Tướng + Tượng)
-      for (const c of COLORS) {
-        for (const ranks of seqGroups) {
-          const pairs = [[ranks[0], ranks[1]], [ranks[0], ranks[2]], [ranks[1], ranks[2]]];
-          for (const [r1, r2] of pairs) {
-            const p1 = (byKey[`${c}_${r1}`] || []).find(id => !protectedIds.has(id));
-            const p2 = (byKey[`${c}_${r2}`] || []).find(id => !protectedIds.has(id));
-            if (p1 && p2) {
-              protectedIds.add(p1);
-              protectedIds.add(p2);
-            }
-          }
-        }
-      }
-
-      // 5. Tốt-grupper på tværs af farver (mindst 2 frie Tốt)
-      const freeTots = COLORS
-        .map(c => (byKey[`${c}_6`] || []).find(id => !protectedIds.has(id)))
-        .filter(Boolean);
-      if (freeTots.length >= 2) {
-        freeTots.forEach(id => protectedIds.add(id));
-      }
-
       return protectedIds;
     }
 
@@ -2194,7 +2163,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v29-";
+    const ROOM_PREFIX = "tusac-dk-v30-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -3341,6 +3310,11 @@
 
       const splitAt = Math.ceil(hand.length / 2);
 
+      const protectedCards = findProtectedHandCards(hand);
+      const hasAnyFreeUngroupedNonTuong = hand.some(id => {
+        const pc = parseCard(id);
+        return !lockedKeys.has(pc.key) && !protectedCards.has(id) && pc.rank !== 0;
+      });
       const hasAnyFreeNonTuong = hand.some(id => {
         const pc = parseCard(id);
         return !lockedKeys.has(pc.key) && pc.rank !== 0;
@@ -3354,11 +3328,15 @@
           const groupKey = c.rank === 6 ? "TOT" : c.color;
           const hasGap = idx > 0 && prevGroup !== groupKey;
           prevGroup = groupKey;
-          let isLocked = lockedKeys.has(c.key) || c.rank === 0;
-          if (!hasAnyFreeNonTuong && hasAnyFreeCard) {
+          let isLocked = lockedKeys.has(c.key) || protectedCards.has(cardId) || c.rank === 0;
+          if (hasAnyFreeUngroupedNonTuong) {
+            // standard strict lock on intact sets
+          } else if (!hasAnyFreeNonTuong && hasAnyFreeCard) {
             isLocked = lockedKeys.has(c.key);
           } else if (!hasAnyFreeCard) {
             isLocked = false;
+          } else {
+            isLocked = lockedKeys.has(c.key) || c.rank === 0;
           }
           rowEl.appendChild(buildCardElement(cardId, true, isLocked, hasGap));
         });
