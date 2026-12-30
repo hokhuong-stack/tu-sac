@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v31)</title>
+  <title>Tứ Sắc – Fire Farver (v32)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1235,7 +1235,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v31</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v32</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1376,7 +1376,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v31",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v32",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1459,7 +1459,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v31",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v32",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1542,7 +1542,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v31",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v32",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2037,13 +2037,16 @@
           }
         }
         if (open.rank === 6 && sameCards.length === 0) {
-          const usable = (k) => !locked.has(k) && byKey[k] && byKey[k].length > 0;
-          const otherColors = COLORS.filter(c => c !== open.color && usable(`${c}_6`));
+          const otherColors = COLORS.filter(c => c !== open.color && pickUnprotected(`${c}_6`));
           if (otherColors.length >= 3) {
             options.push({
               type: "tot4",
               colors: [open.color, otherColors[0], otherColors[1], otherColors[2]],
-              cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0], byKey[`${otherColors[2]}_6`][0]],
+              cardsFromHand: [
+                pickUnprotected(`${otherColors[0]}_6`),
+                pickUnprotected(`${otherColors[1]}_6`),
+                pickUnprotected(`${otherColors[2]}_6`)
+              ],
               tier: 1,
               priority: 12
             });
@@ -2052,7 +2055,10 @@
             options.push({
               type: "tot",
               colors: [open.color, otherColors[0], otherColors[1]],
-              cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0]],
+              cardsFromHand: [
+                pickUnprotected(`${otherColors[0]}_6`),
+                pickUnprotected(`${otherColors[1]}_6`)
+              ],
               tier: 1,
               priority: 10
             });
@@ -2164,7 +2170,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v31-";
+    const ROOM_PREFIX = "tusac-dk-v32-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
