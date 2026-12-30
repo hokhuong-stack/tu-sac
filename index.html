@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (PeerJS v5)</title>
+  <title>Tứ Sắc – Fire Farver (PeerJS v6)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
@@ -576,7 +576,7 @@
   <div id="lobby-screen" class="screen active">
     <div class="lobby-card">
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS (uden Firebase) · v5</p>
+      <p class="subtitle">Fire farver · PeerJS (uden Firebase) · v6</p>
 
       <input id="player-name" type="text" placeholder="Dit navn" maxlength="12" autocomplete="off" />
 
@@ -887,6 +887,14 @@
         }
         if (open.rank === 6 && sameCards.length === 0) {
           const otherColors = COLORS.filter(c => c !== open.color && usable(`${c}_6`));
+          if (otherColors.length >= 3) {
+            options.push({
+              type: "tot4",
+              label: `4 Tốt (${COLOR_NAMES[open.color]}+${COLOR_NAMES[otherColors[0]]}+${COLOR_NAMES[otherColors[1]]}+${COLOR_NAMES[otherColors[2]]})`,
+              cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0], byKey[`${otherColors[2]}_6`][0]],
+              priority: 12
+            });
+          }
           if (otherColors.length >= 2) {
             options.push({
               type: "tot",
@@ -934,7 +942,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v5-";
+    const ROOM_PREFIX = "tusac-dk-v6-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -942,8 +950,9 @@
     }
 
     let peer = null;
-    let hostConn = null;        // For klienter: forbindelse til værten
-    let clientConns = {};       // For værten: peerId -> DataConnection
+    let hostConn = null;
+    let clientConns = {};       // peerId -> DataConnection
+    let connToSeat = {};        // peerId -> seat
     let isHost = false;
     let isBotGame = false;
     let currentRoom = null;
@@ -951,6 +960,8 @@
     let roomData = null;
     let selectedCardId = null;
     let botTimer = null;
+    let claimResolveTimer = null;
+    let pendingClaims = {};     // seat -> { opt, seat }
 
     // DOM
     const lobbyScreen = document.getElementById("lobby-screen");
@@ -995,7 +1006,6 @@
       return currentSeat;
     }
 
-    // Broadcast ny tilstand fra værten til alle forbundne klienter
     function broadcastState() {
       renderRoom();
       if (!isHost || isBotGame) return;
@@ -1005,13 +1015,109 @@
       });
     }
 
-    // Send en handling til værten (eller udfør direkte hvis man er vært / bot-spil)
     function dispatchAction(action) {
       if (isHost || isBotGame) {
         processActionOnHost(mySeat, action);
       } else if (hostConn && hostConn.open) {
         hostConn.send({ type: "action", seat: mySeat, action });
       }
+    }
+
+    // Afgør højeste prioritet blandt indsendte claims (Tới > Quàn/Par > Stige)
+    function pickHighestPriorityClaim(claimsMap) {
+      const entries = Object.values(claimsMap || {});
+      if (entries.length === 0) return null;
+      entries.sort((a, b) => {
+        if (b.opt.priority !== a.opt.priority) return b.opt.priority - a.opt.priority;
+        return a.seat - b.seat;
+      });
+      return entries[0];
+    }
+
+    function checkAllClaimersResponded() {
+      if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return false;
+      const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
+      const passed = roomData.passed || {};
+
+      for (const sStr of Object.keys(roomData.players || {})) {
+        const s = parseInt(sStr, 10);
+        const p = roomData.players[s];
+        if (!p || p.isBot) continue;
+        if (pendingClaims[s] || passed[s]) continue;
+        const opts = getClaimOptions(
+          p.hand || [],
+          roomData.openCard,
+          nextSeat === s,
+          roomData.openSource === "flip" && roomData.openFrom === s
+        );
+        if (opts.length > 0) return false;
+      }
+      return true;
+    }
+
+    function resolveClaimRound() {
+      clearTimeout(claimResolveTimer);
+      claimResolveTimer = null;
+      if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return;
+
+      const winnerClaim = pickHighestPriorityClaim(pendingClaims);
+      pendingClaims = {};
+
+      if (winnerClaim) {
+        applyClaimOnHost(winnerClaim.seat, winnerClaim.opt);
+        return;
+      }
+
+      const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
+      roomData.openCard = null;
+      roomData.openFrom = null;
+      roomData.openSource = null;
+      roomData.passed = {};
+      if ((roomData.deck || []).length === 0) {
+        roomData.status = "finished";
+        roomData.lastAction = "Nọc er tom – uafgjort!";
+      } else {
+        roomData.turn = nextSeat;
+        roomData.phase = "draw";
+      }
+      broadcastState();
+      if (isBotGame) scheduleBotAction();
+    }
+
+    function applyClaimOnHost(seat, opt) {
+      const p = roomData.players[seat];
+      if (!p) return;
+
+      if (opt.type === "toi") {
+        roomData.status = "finished";
+        roomData.winner = { seat, name: p.name };
+        roomData.openCard = null;
+        roomData.openFrom = null;
+        roomData.openSource = null;
+        roomData.passed = {};
+        roomData.lastAction = `🏆 ${p.name} vandt (Tới)!`;
+        broadcastState();
+        return;
+      }
+
+      for (const cid of opt.cardsFromHand) {
+        const i = p.hand.indexOf(cid);
+        if (i !== -1) p.hand.splice(i, 1);
+      }
+      p.hand = sortHand(p.hand);
+      if (!p.exposed) p.exposed = [];
+      p.exposed.push([roomData.openCard, ...opt.cardsFromHand]);
+
+      roomData.openCard = null;
+      roomData.openFrom = null;
+      roomData.openSource = null;
+      roomData.passed = {};
+      roomData.turn = seat;
+      roomData.phase = "discard";
+      roomData.lastAction = `${p.name} tog ${opt.label}`;
+      if (seat === mySeat) selectedCardId = null;
+      broadcastState();
+      if (isBotGame) scheduleBotAction();
     }
 
     // --- VÆRTENS AUTORITATIVE SPILLOGIK ---
@@ -1021,6 +1127,8 @@
       if (action.kind === "start") {
         if (seat !== 0) return;
         clearTimeout(botTimer);
+        clearTimeout(claimResolveTimer);
+        pendingClaims = {};
         winnerModal.classList.add("hidden");
         claimModal.classList.add("hidden");
 
@@ -1071,6 +1179,7 @@
           return;
         }
         const flipped = deck.pop();
+        pendingClaims = {};
         roomData.openCard = flipped;
         roomData.openFrom = seat;
         roomData.openSource = "flip";
@@ -1079,6 +1188,11 @@
         roomData.lastAction = `${roomData.players[seat].name} vendte ${cardDisplay(flipped)}`;
         broadcastState();
         if (isBotGame) scheduleBotAction();
+        else if (checkAllClaimersResponded()) resolveClaimRound();
+        else {
+          clearTimeout(claimResolveTimer);
+          claimResolveTimer = setTimeout(resolveClaimRound, 6000);
+        }
         return;
       }
 
@@ -1090,6 +1204,7 @@
         const [removed] = p.hand.splice(idx, 1);
         if (seat === mySeat) selectedCardId = null;
 
+        pendingClaims = {};
         roomData.openCard = removed;
         roomData.openFrom = seat;
         roomData.openSource = "discard";
@@ -1098,45 +1213,36 @@
         roomData.lastAction = `${p.name} smed ${cardDisplay(removed)}`;
         broadcastState();
         if (isBotGame) scheduleBotAction();
+        else if (checkAllClaimersResponded()) resolveClaimRound();
+        else {
+          clearTimeout(claimResolveTimer);
+          claimResolveTimer = setTimeout(resolveClaimRound, 6000);
+        }
         return;
       }
 
       if (action.kind === "claim") {
         if (roomData.phase !== "claim" || !roomData.openCard) return;
         const p = roomData.players[seat];
+        if (!p) return;
         const opt = action.opt;
 
-        if (opt.type === "toi") {
-          roomData.status = "finished";
-          roomData.winner = { seat, name: p.name };
-          roomData.openCard = null;
-          roomData.lastAction = `🏆 ${p.name} vandt (Tới)!`;
-          broadcastState();
+        if (isBotGame) {
+          pendingClaims = {};
+          applyClaimOnHost(seat, opt);
           return;
         }
 
-        for (const cid of opt.cardsFromHand) {
-          const i = p.hand.indexOf(cid);
-          if (i !== -1) p.hand.splice(i, 1);
+        // Online (PeerJS): indsaml claim og lad højeste prioritet vinde (Tới > Quàn/Par > Stige)
+        pendingClaims[seat] = { seat, opt };
+        if (opt.type === "toi" || checkAllClaimersResponded()) {
+          resolveClaimRound();
         }
-        p.hand = sortHand(p.hand);
-        if (!p.exposed) p.exposed = [];
-        p.exposed.push([roomData.openCard, ...opt.cardsFromHand]);
-
-        roomData.openCard = null;
-        roomData.openFrom = null;
-        roomData.openSource = null;
-        roomData.passed = {};
-        roomData.turn = seat;
-        roomData.phase = "discard";
-        roomData.lastAction = `${p.name} tog ${opt.label}`;
-        if (seat === mySeat) selectedCardId = null;
-        broadcastState();
-        if (isBotGame) scheduleBotAction();
         return;
       }
 
       if (action.kind === "toi_self") {
+        if (roomData.turn !== seat) return;
         const p = roomData.players[seat];
         if (canWin(p.hand || [])) {
           roomData.status = "finished";
@@ -1158,36 +1264,11 @@
           return;
         }
 
-        // Online (PeerJS): tjek om alle andre menneskelige spillere, der har en Ăn-mulighed, også har passet
-        const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
-        const someoneStillNeedsToAct = Object.keys(roomData.players).some(sStr => {
-          const s = parseInt(sStr, 10);
-          if (roomData.passed[s]) return false;
-          const p = roomData.players[s];
-          if (!p) return false;
-          const opts = getClaimOptions(
-            p.hand || [],
-            roomData.openCard,
-            nextSeat === s,
-            roomData.openSource === "flip" && roomData.openFrom === s
-          );
-          return opts.length > 0;
-        });
-
-        if (!someoneStillNeedsToAct) {
-          roomData.openCard = null;
-          roomData.openFrom = null;
-          roomData.openSource = null;
-          roomData.passed = {};
-          if ((roomData.deck || []).length === 0) {
-            roomData.status = "finished";
-            roomData.lastAction = "Nọc er tom – uafgjort!";
-          } else {
-            roomData.turn = nextSeat;
-            roomData.phase = "draw";
-          }
+        if (checkAllClaimersResponded()) {
+          resolveClaimRound();
+        } else {
+          broadcastState();
         }
-        broadcastState();
       }
     }
 
@@ -1267,19 +1348,7 @@
           if (bestClaim) {
             processActionOnHost(bestClaim.seat, { kind: "claim", opt: bestClaim.opt });
           } else {
-            roomData.openCard = null;
-            roomData.openFrom = null;
-            roomData.openSource = null;
-            roomData.passed = {};
-            if ((roomData.deck || []).length === 0) {
-              roomData.status = "finished";
-              roomData.lastAction = "Nọc er tom – uafgjort!";
-            } else {
-              roomData.turn = nextSeat;
-              roomData.phase = "draw";
-            }
-            renderRoom();
-            scheduleBotAction();
+            resolveClaimRound();
           }
         }, 550);
         return;
@@ -1317,6 +1386,8 @@
         currentRoom = code;
         mySeat = 0;
         clientConns = {};
+        connToSeat = {};
+        pendingClaims = {};
 
         roomData = {
           status: "lobby",
@@ -1350,9 +1421,11 @@
             }
             if (assignedSeat === null) {
               conn.send({ type: "error", message: roomData.status === "playing" ? "Spillet er i gang." : "Bordet er fyldt (4/4)." });
+              setTimeout(() => conn.close(), 200);
               return;
             }
             clientConns[msg.playerId] = conn;
+            connToSeat[conn.peer] = assignedSeat;
             roomData.players[assignedSeat] = {
               id: msg.playerId,
               name: msg.name,
@@ -1368,8 +1441,15 @@
         });
 
         conn.on("close", () => {
+          const seat = connToSeat[conn.peer];
+          delete connToSeat[conn.peer];
           for (const [pid, c] of Object.entries(clientConns)) {
             if (c === conn) delete clientConns[pid];
+          }
+          if (seat !== undefined && roomData && roomData.phase === "claim" && roomData.openCard) {
+            roomData.passed = roomData.passed || {};
+            roomData.passed[seat] = true;
+            if (checkAllClaimersResponded()) resolveClaimRound();
           }
         });
       });
@@ -1588,7 +1668,9 @@
         myClaimOpts = getClaimOptions(myHand, roomData.openCard, nextSeat === mySeat, roomData.openSource === "flip" && roomData.openFrom === mySeat);
       }
 
-      const canToiNow = (isPlaying && canWin(myHand)) || myClaimOpts.some(o => o.type === "toi");
+      const canToiFromClaim = myClaimOpts.some(o => o.type === "toi");
+      const canToiOnTurn = isPlaying && isMyTurn && roomData.phase !== "claim" && canWin(myHand);
+      const canToiNow = canToiFromClaim || canToiOnTurn;
       const canAnNow = myClaimOpts.some(o => o.type !== "toi");
 
       btnStart.classList.toggle("hidden", !(isHost && (roomData.status === "lobby" || roomData.status === "finished")));
@@ -1638,11 +1720,14 @@
     // --- FORLAD RUM ---
     function leaveRoom() {
       clearTimeout(botTimer);
+      clearTimeout(claimResolveTimer);
+      pendingClaims = {};
       claimModal.classList.add("hidden");
       winnerModal.classList.add("hidden");
       if (hostConn) { hostConn.close(); hostConn = null; }
       Object.values(clientConns).forEach(c => c.close());
       clientConns = {};
+      connToSeat = {};
       if (peer) { peer.destroy(); peer = null; }
       isHost = false;
       isBotGame = false;
