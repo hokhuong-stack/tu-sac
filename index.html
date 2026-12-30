@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v19)</title>
+  <title>Tứ Sắc – Fire Farver (v21)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -629,7 +629,7 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    .seat-top    { top: 10px; left: 50%; transform: translateX(-50%); width: 148px; }
+    .seat-top    { top: 2px; left: 50%; transform: translateX(-50%); width: 148px; }
     .seat-left   { left: 8px; top: 50%; transform: translateY(-50%); width: 96px; }
     .seat-right  { right: 8px; top: 50%; transform: translateY(-50%); width: 96px; }
     .seat-bottom { bottom: 10px; left: 50%; transform: translateX(-50%); width: 220px; }
@@ -708,7 +708,7 @@
     /* Midten (Nọc & åbent/smidt kort) – reserveret fri zone */
     .table-center {
       position: absolute;
-      top: 51%;
+      top: 56%;
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
@@ -816,7 +816,7 @@
 
     .last-action-banner {
       position: absolute;
-      top: calc(51% + 66px);
+      top: calc(56% + 66px);
       left: 50%;
       transform: translateX(-50%);
       background: rgba(7, 11, 14, 0.9);
@@ -1189,7 +1189,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v19</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v21</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1330,7 +1330,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v19",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v21",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1413,7 +1413,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v19",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v21",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1496,7 +1496,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v19",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v21",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -1990,6 +1990,7 @@
           }
         }
         if (open.rank === 6 && sameCards.length === 0) {
+          const usable = (k) => !locked.has(k) && byKey[k] && byKey[k].length > 0;
           const otherColors = COLORS.filter(c => c !== open.color && usable(`${c}_6`));
           if (otherColors.length >= 3) {
             options.push({
@@ -2116,7 +2117,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v19-";
+    const ROOM_PREFIX = "tusac-dk-v21-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -2495,6 +2496,8 @@
         clearTimeout(botTimer);
         clearTimeout(claimResolveTimer);
         clearTimeout(disconnectAutoTimer);
+        clearTimeout(claimContestTimer);
+        lastClaimContestNotice = null;
         pendingClaims = {};
         winnerModal.classList.add("hidden");
         claimModal.classList.add("hidden");
@@ -3180,8 +3183,11 @@
           }
           winnerModal.classList.remove("hidden");
         }
-      } else if (roomData.phase === "claim") {
-        statusText.textContent = t("claiming");
+      } else {
+        claimModal.classList.add("hidden");
+        if (roomData.phase === "claim") {
+          statusText.textContent = t("claiming");
+        } else {
       } else {
         const activePlayer = players[roomData.turn];
         const myHand = (players[mySeat] && players[mySeat].hand) || [];
@@ -3193,6 +3199,7 @@
         } else {
           const base = t("otherTurn", activePlayer ? activePlayer.name : "...");
           statusText.textContent = isWaitingOn20 ? `${base} · ${t("waitingTuong")}` : base;
+        }
         }
       }
 
@@ -3282,6 +3289,8 @@
       clearTimeout(botTimer);
       clearTimeout(claimResolveTimer);
       clearTimeout(disconnectAutoTimer);
+      clearTimeout(claimContestTimer);
+      lastClaimContestNotice = null;
       pendingClaims = {};
       winnerModalDismissed = false;
       claimModal.classList.add("hidden");
