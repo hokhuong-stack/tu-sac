@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v39)</title>
+  <title>Tứ Sắc – Fire Farver (v40)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1239,7 +1239,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v39</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v40</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1380,7 +1380,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v39",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v40",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1463,7 +1463,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v39",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v40",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1546,7 +1546,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v39",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v40",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2220,7 +2220,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v39-";
+    const ROOM_PREFIX = "tusac-dk-v40-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -2472,8 +2472,8 @@
         roomData.lastAction = { key: "tuongStolenMsg", args: [tp.name, flipper.name, { cardId: flippedCardId }] };
         if (thief.seat === mySeat) selectedCardId = null;
         broadcastState();
-        if (isBotGame) scheduleBotAction();
-        else scheduleDisconnectedAutoPlay();
+        scheduleBotAction();
+        if (!isBotGame) scheduleDisconnectedAutoPlay();
         return;
       }
 
@@ -2610,6 +2610,22 @@
         claimModal.classList.add("hidden");
 
         const players = roomData.players || {};
+        const botNames = ["Bot Minh", "Bot Lan", "Bot An"];
+        const startPts = (roomData.rules && roomData.rules.startPoints) ?? getStartPoints();
+        // Fyld automatisk ledige pladser op med bots ved Start (så 2+2, 3+1 eller 4 spillere alle virker)
+        for (let s = 0; s < 4; s++) {
+          if (!players[s]) {
+            players[s] = {
+              id: `bot_${s}`,
+              name: botNames[(s - 1 + 3) % 3],
+              isBot: true,
+              disconnected: false,
+              hand: [],
+              exposed: [],
+              score: startPts
+            };
+          }
+        }
         const deck = createShuffledDeck();
         const updatedPlayers = {};
         const prevWinner = roomData.lastWinnerSeat;
@@ -2617,14 +2633,12 @@
         winnerModalDismissed = false;
 
         for (let s = 0; s < 4; s++) {
-          if (players[s]) {
-            const count = s === dealerSeat ? 21 : 20;
-            updatedPlayers[s] = {
-              ...players[s],
-              hand: sortHand(deck.splice(0, count)),
-              exposed: []
-            };
-          }
+          const count = s === dealerSeat ? 21 : 20;
+          updatedPlayers[s] = {
+            ...players[s],
+            hand: sortHand(deck.splice(0, count)),
+            exposed: []
+          };
         }
         selectedCardId = null;
         roomData = {
@@ -2642,8 +2656,8 @@
           players: updatedPlayers
         };
         broadcastState();
-        if (isBotGame) scheduleBotAction();
-        else scheduleDisconnectedAutoPlay();
+        scheduleBotAction();
+        if (!isBotGame) scheduleDisconnectedAutoPlay();
         return;
       }
 
@@ -2681,8 +2695,8 @@
         roomData.passed = {};
         roomData.lastAction = { key: "flippedMsg", args: [roomData.players[seat].name, { cardId: flipped }] };
         broadcastState();
-        if (isBotGame) scheduleBotAction();
-        else {
+        scheduleBotAction();
+        if (!isBotGame) {
           clearTimeout(claimResolveTimer);
           const delay = checkAllClaimersResponded() ? 1200 : 6000;
           claimResolveTimer = setTimeout(resolveClaimRound, delay);
@@ -2707,8 +2721,8 @@
         roomData.passed = {};
         roomData.lastAction = { key: "discardedMsg", args: [p.name, { cardId: removed }] };
         broadcastState();
-        if (isBotGame) scheduleBotAction();
-        else {
+        scheduleBotAction();
+        if (!isBotGame) {
           clearTimeout(claimResolveTimer);
           const delay = checkAllClaimersResponded() ? 1200 : 6000;
           claimResolveTimer = setTimeout(resolveClaimRound, delay);
@@ -2855,7 +2869,7 @@
 
     function scheduleBotAction() {
       clearTimeout(botTimer);
-      if (!isBotGame || !roomData || roomData.status !== "playing") return;
+      if ((!isBotGame && !isHost) || !roomData || roomData.status !== "playing") return;
 
       if (roomData.phase === "claim" && roomData.openCard) {
         const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
@@ -2872,7 +2886,7 @@
           if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return;
 
           const botClaims = {};
-          for (let s = 1; s < 4; s++) {
+          for (let s = 0; s < 4; s++) {
             const bot = roomData.players[s];
             if (!bot || !bot.isBot) continue;
             const opts = getClaimOptions(
@@ -2886,6 +2900,11 @@
               opts.sort((a, b) => (claimTier(b) - claimTier(a)) || ((b.priority || 0) - (a.priority || 0)));
               botClaims[s] = { seat: s, opt: opts[0] };
             }
+          }
+          if (!isBotGame) {
+            Object.values(botClaims).forEach(c => { pendingClaims[c.seat] = c; });
+            if (canResolveClaimNow()) resolveClaimRound();
+            return;
           }
           const bestClaim = pickHighestPriorityClaim(botClaims);
 
