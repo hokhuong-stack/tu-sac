@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v27)</title>
+  <title>Tứ Sắc – Fire Farver (v28)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -629,12 +629,12 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    .seat-top    { top: 8px; left: 50%; transform: translateX(-50%); width: 148px; }
-    .seat-left   { left: 8px; top: 58%; transform: translateY(-50%); width: 92px; }
-    .seat-right  { right: 8px; top: 44%; transform: translateY(-50%); width: 92px; }
-    .seat-bottom { bottom: 8px; left: 50%; transform: translateX(-50%); width: 220px; }
+    .seat-top    { top: 6px; left: 50%; transform: translateX(-50%); width: 136px; }
+    .seat-left   { left: 8px; top: 53%; transform: translateY(-50%); width: 92px; }
+    .seat-right  { right: 8px; top: 53%; transform: translateY(-50%); width: 92px; }
+    .seat-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); width: 220px; }
 
-    /* Synlige stik (exposed melds) – kompakt kantskinne, så midten altid er fri */
+    /* Synlige stik (exposed melds) – strengt isoleret i egne zoner uden overlap */
     .exposed-area {
       display: flex;
       flex-wrap: wrap;
@@ -645,36 +645,36 @@
     }
     .seat-top .exposed-area {
       position: absolute;
-      top: 100%;
+      top: calc(100% + 2px);
       left: 50%;
       transform: translateX(-50%);
-      width: 170px;
-      max-width: 170px;
-      max-height: 44px;
+      width: 248px;
+      max-width: calc(100vw - 44px);
+      max-height: 26px;
       overflow: hidden;
-      margin-top: 2px;
+      flex-wrap: nowrap;
       z-index: 2;
     }
     .seat-left .exposed-area {
       position: absolute;
-      left: 2px;
+      left: 0;
       top: calc(100% + 4px);
       transform: none;
-      width: 92px;
-      max-width: 92px;
-      max-height: 82px;
+      width: 98px;
+      max-width: 98px;
+      max-height: 56px;
       overflow: hidden;
       justify-content: flex-start;
       z-index: 2;
     }
     .seat-right .exposed-area {
       position: absolute;
-      right: 2px;
+      right: 0;
       top: calc(100% + 4px);
       transform: none;
-      width: 92px;
-      max-width: 92px;
-      max-height: 82px;
+      width: 98px;
+      max-width: 98px;
+      max-height: 56px;
       overflow: hidden;
       justify-content: flex-end;
       z-index: 2;
@@ -684,10 +684,11 @@
       bottom: calc(100% + 6px);
       left: 50%;
       transform: translateX(-50%);
-      width: 260px;
-      max-width: 260px;
-      max-height: 52px;
+      width: 256px;
+      max-width: calc(100vw - 40px);
+      max-height: 26px;
       overflow: hidden;
+      flex-wrap: nowrap;
       margin-bottom: 0;
       z-index: 5;
     }
@@ -858,24 +859,26 @@
 
     .last-action-banner {
       position: absolute;
-      top: 14px;
+      top: 12px;
       right: 12px;
       left: auto;
       transform: none;
-      background: rgba(7, 11, 14, 0.9);
-      border: 1px solid rgba(245, 200, 91, 0.42);
-      padding: 4px 8px;
+      background: rgba(7, 11, 14, 0.92);
+      border: 1px solid rgba(245, 200, 91, 0.45);
+      padding: 4px 7px;
       border-radius: 9px;
-      font-size: 0.6rem;
-      line-height: 1.25;
+      font-size: 0.56rem;
+      line-height: 1.2;
       color: #ffe699;
       font-weight: 700;
       text-align: right;
       white-space: normal;
-      max-width: 106px;
+      max-width: 92px;
+      max-height: 44px;
+      overflow: hidden;
       pointer-events: none;
       z-index: 12;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
     }
 
     /* --- HANDLINGSBJÆLKE --- */
@@ -1232,7 +1235,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v27</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v28</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1373,7 +1376,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v27",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v28",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1456,7 +1459,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v27",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v28",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1539,7 +1542,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v27",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v28",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2160,7 +2163,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v27-";
+    const ROOM_PREFIX = "tusac-dk-v28-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -3154,7 +3157,7 @@
           if (exposedEl) {
             exposedEl.innerHTML = "";
             const melds = p.exposed || [];
-            const maxVisible = relPos === 0 ? 5 : (relPos === 2 ? 4 : 3);
+            const maxVisible = relPos === 0 ? 4 : (relPos === 2 ? 3 : 2);
             melds.slice(0, maxVisible).forEach(meld => exposedEl.appendChild(buildMiniMeld(meld)));
             if (melds.length > maxVisible) {
               const badge = document.createElement("span");
