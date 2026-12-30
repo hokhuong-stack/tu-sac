@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v36)</title>
+  <title>Tứ Sắc – Fire Farver (v37)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -630,8 +630,8 @@
     }
 
     .seat-top    { top: 4px; left: 50%; transform: translateX(-50%); width: 132px; }
-    .seat-left   { left: 10px; top: 31%; transform: translateY(-50%); width: 98px; }
-    .seat-right  { right: 10px; top: 31%; transform: translateY(-50%); width: 98px; }
+    .seat-left   { left: 2px; top: 32%; transform: translateY(-50%); width: 88px; }
+    .seat-right  { right: 2px; top: 32%; transform: translateY(-50%); width: 88px; }
     .seat-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); width: 220px; }
 
     /* Synlige stik (exposed melds) – fylder hver spillers markerede felt uden overlap */
@@ -657,11 +657,11 @@
     }
     .seat-left .exposed-area {
       position: absolute;
-      left: 0;
+      left: 2px;
       top: calc(100% + 6px);
       transform: none;
-      width: 126px;
-      max-width: 126px;
+      width: 112px;
+      max-width: 112px;
       max-height: 175px;
       overflow-y: auto;
       overflow-x: hidden;
@@ -671,11 +671,11 @@
     }
     .seat-right .exposed-area {
       position: absolute;
-      right: 0;
+      right: 2px;
       top: calc(100% + 6px);
       transform: none;
-      width: 126px;
-      max-width: 126px;
+      width: 112px;
+      max-width: 112px;
       max-height: 175px;
       overflow-y: auto;
       overflow-x: hidden;
@@ -1241,7 +1241,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v36</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v37</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1382,7 +1382,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v36",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v37",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1465,7 +1465,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v36",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v37",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1548,7 +1548,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v36",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v37",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2222,7 +2222,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v36-";
+    const ROOM_PREFIX = "tusac-dk-v37-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
