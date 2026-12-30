@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v4)</title>
+  <title>Tứ Sắc – Fire Farver (PeerJS v5)</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg-dark: #0f1419;
@@ -170,6 +171,11 @@
       font-size: 0.82rem;
       min-height: 18px;
       margin-top: 10px;
+    }
+    .info-msg {
+      color: #7ee787;
+      font-size: 0.78rem;
+      margin-top: 6px;
     }
 
     /* --- SPIL-LAYOUT (BORD ØVERST / KORT NEDERST) --- */
@@ -570,14 +576,14 @@
   <div id="lobby-screen" class="screen active">
     <div class="lobby-card">
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · 4 spillere · v4</p>
+      <p class="subtitle">Fire farver · PeerJS (uden Firebase) · v5</p>
 
       <input id="player-name" type="text" placeholder="Dit navn" maxlength="12" autocomplete="off" />
 
-      <button id="btn-create" class="btn primary">Opret rum (Online)</button>
+      <button id="btn-create" class="btn primary">Opret rum (PeerJS)</button>
       <button id="btn-solo" class="btn bot">🤖 Spil mod computer (3 bots)</button>
 
-      <div class="divider"><span>eller deltag i rum</span></div>
+      <div class="divider"><span>eller deltag med 3-cifret kode</span></div>
 
       <div class="join-row">
         <input id="room-code-input" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Kode (3 tal)" />
@@ -585,6 +591,7 @@
       </div>
 
       <p id="lobby-error" class="error-msg"></p>
+      <p id="lobby-info" class="info-msg"></p>
     </div>
   </div>
 
@@ -683,26 +690,8 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, get, onValue, update, remove, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    // === INDSÆT DINE EGNE FIREBASE-NØGLER HER ===
-    const firebaseConfig = {
-      apiKey: "DIN_API_KEY",
-      authDomain: "DIT_PROJEKT.firebaseapp.com",
-      databaseURL: "https://DIT_PROJEKT-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "DIT_PROJEKT",
-      storageBucket: "DIT_PROJEKT.appspot.com",
-      messagingSenderId: "DIN_SENDER_ID",
-      appId: "DIN_APP_ID"
-    };
-    // =============================================
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    // Kort-definitioner (4 farver x 7 typer x 4 kopier = 112 kort)
+  <script>
+    // --- KORT & REGLER ---
     const COLORS = ["R", "Y", "W", "G"];
     const COLOR_ORDER = { R: 0, Y: 1, W: 2, G: 3 };
     const COLOR_NAMES = { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" };
@@ -744,7 +733,7 @@
       return `${c.label} (${COLOR_NAMES[c.color]})`;
     }
 
-    // Sortering (v4): Alle ikke-Tốt først efter farve & rang, og alle Tốt samlet til sidst efter farve!
+    // Alle ikke-Tốt først efter farve & rang, alle Tốt samlet til sidst efter farve
     function sortHand(hand) {
       return [...hand].sort((a, b) => {
         const ca = parseCard(a);
@@ -759,9 +748,7 @@
       });
     }
 
-    // --- TỨ SẮC REGELMOTOR ---
-
-    // Finder alle skjulte Khạp (3 ens) og Quàn (4 ens) som er på hånden
+    // Finder skjulte Khạp (3 ens) og Quàn (4 ens) på hånden
     function findLockedKeys(hand) {
       const counts = {};
       for (const id of hand) {
@@ -775,7 +762,6 @@
       return locked;
     }
 
-    // Tjekker om en hånd kan opdeles 100% i gyldige Tứ sắc-grupper (Tới!)
     function canWin(hand) {
       if (!hand || hand.length === 0) return true;
       const counts = new Array(28).fill(0);
@@ -797,7 +783,6 @@
       const rank = idx % 7;
       const c = counts[idx];
 
-      // Tướng (rank 0): 1, 2, 3 eller 4 alene er altid gyldigt
       if (rank === 0) {
         for (let take = 1; take <= c; take++) {
           counts[idx] -= take;
@@ -805,8 +790,6 @@
           counts[idx] += take;
         }
       }
-
-      // Par / Khạp / Quàn (2, 3, 4 ens)
       if (c >= 2) {
         counts[idx] -= 2;
         if (solveCounts(counts)) { counts[idx] += 2; return true; }
@@ -823,22 +806,18 @@
         counts[idx] += 4;
       }
 
-      // Stige: Tướng-Sĩ-Tượng (0-1-2) i samme farve
       const base = colorIdx * 7;
       if (rank === 0 && counts[base + 1] > 0 && counts[base + 2] > 0) {
         counts[base + 0]--; counts[base + 1]--; counts[base + 2]--;
         if (solveCounts(counts)) { counts[base + 0]++; counts[base + 1]++; counts[base + 2]++; return true; }
         counts[base + 0]++; counts[base + 1]++; counts[base + 2]++;
       }
-
-      // Stige: Xe-Pháo-Mã (3-4-5) i samme farve
       if (rank === 3 && counts[base + 4] > 0 && counts[base + 5] > 0) {
         counts[base + 3]--; counts[base + 4]--; counts[base + 5]--;
         if (solveCounts(counts)) { counts[base + 3]++; counts[base + 4]++; counts[base + 5]++; return true; }
         counts[base + 3]++; counts[base + 4]++; counts[base + 5]++;
       }
 
-      // Tốt (rank 6): 3 eller 4 i forskellige farver
       if (rank === 6) {
         const avail = [];
         for (let ci = 0; ci < 4; ci++) {
@@ -864,96 +843,48 @@
           counts[6]++; counts[13]++; counts[20]++; counts[27]++;
         }
       }
-
       return false;
     }
 
-    // Finder gyldige Ăn-muligheder for en spiller givet det åbne kort på bordet
     function getClaimOptions(hand, openCardId, isNextInTurn, isSelfFlip) {
       const open = parseCard(openCardId);
       const locked = findLockedKeys(hand);
       const options = [];
-
       const byKey = {};
       for (const id of hand) {
         const k = parseCard(id).key;
         if (!byKey[k]) byKey[k] = [];
         byKey[k].push(id);
       }
-
       const sameCards = byKey[open.key] || [];
 
-      // 1) Tới (vinde på dette kort)
       if (canWin([...hand, openCardId])) {
-        options.push({
-          type: "toi",
-          label: "🏆 Tới! (Vind spillet)",
-          cardsFromHand: [],
-          priority: 100
-        });
+        options.push({ type: "toi", label: "🏆 Tới! (Vind spillet)", cardsFromHand: [], priority: 100 });
       }
-
-      // 2) Quàn: har skjult Khạp (3 ens) og tager det 4. kort
       if (sameCards.length === 3) {
-        options.push({
-          type: "quan",
-          label: `Quàn (4× ${open.label} ${COLOR_NAMES[open.color]})`,
-          cardsFromHand: sameCards.slice(0, 3),
-          priority: 30
-        });
+        options.push({ type: "quan", label: `Quàn (4× ${open.label} ${COLOR_NAMES[open.color]})`, cardsFromHand: sameCards.slice(0, 3), priority: 30 });
       }
-
-      // 3) 3 ens: har et par (2 ens) og tager det 3. kort
       if (sameCards.length === 2) {
-        options.push({
-          type: "pair3",
-          label: `3 ens (${open.label} ${COLOR_NAMES[open.color]})`,
-          cardsFromHand: sameCards.slice(0, 2),
-          priority: 20
-        });
+        options.push({ type: "pair3", label: `3 ens (${open.label} ${COLOR_NAMES[open.color]})`, cardsFromHand: sameCards.slice(0, 2), priority: 20 });
       }
-
-      // 4) Par (2 ens)
       if (sameCards.length === 1) {
-        options.push({
-          type: "pair2",
-          label: `Par (2× ${open.label} ${COLOR_NAMES[open.color]})`,
-          cardsFromHand: [sameCards[0]],
-          priority: 15
-        });
+        options.push({ type: "pair2", label: `Par (2× ${open.label} ${COLOR_NAMES[open.color]})`, cardsFromHand: [sameCards[0]], priority: 15 });
       }
 
-      // 5) Stiger (Lẻ) — kun næste spiller i rækken eller den der selv vendte kortet
       if (isNextInTurn || isSelfFlip) {
         const usable = (k) => !locked.has(k) && byKey[k] && byKey[k].length > 0;
-
-        // Tướng-Sĩ-Tượng (samme farve)
         if (open.rank === 0 || open.rank === 1 || open.rank === 2) {
           const needed = [0, 1, 2].filter(r => r !== open.rank).map(r => `${open.color}_${r}`);
           if (needed.every(usable)) {
-            options.push({
-              type: "seq",
-              label: `Tướng–Sĩ–Tượng (${COLOR_NAMES[open.color]})`,
-              cardsFromHand: needed.map(k => byKey[k][0]),
-              priority: 10
-            });
+            options.push({ type: "seq", label: `Tướng–Sĩ–Tượng (${COLOR_NAMES[open.color]})`, cardsFromHand: needed.map(k => byKey[k][0]), priority: 10 });
           }
         }
-
-        // Xe-Pháo-Mã (samme farve)
         if (open.rank === 3 || open.rank === 4 || open.rank === 5) {
           const needed = [3, 4, 5].filter(r => r !== open.rank).map(r => `${open.color}_${r}`);
           if (needed.every(usable)) {
-            options.push({
-              type: "seq",
-              label: `Xe–Pháo–Mã (${COLOR_NAMES[open.color]})`,
-              cardsFromHand: needed.map(k => byKey[k][0]),
-              priority: 10
-            });
+            options.push({ type: "seq", label: `Xe–Pháo–Mã (${COLOR_NAMES[open.color]})`, cardsFromHand: needed.map(k => byKey[k][0]), priority: 10 });
           }
         }
-
-        // Tốt i forskellige farver (v4 FIX: kun hvis du IKKE allerede har den farve Tốt på hånden!)
         if (open.rank === 6 && sameCards.length === 0) {
           const otherColors = COLORS.filter(c => c !== open.color && usable(`${c}_6`));
           if (otherColors.length >= 2) {
@@ -966,7 +897,6 @@
           }
         }
       }
-
       return options;
     }
 
@@ -1003,19 +933,23 @@
       return grp;
     }
 
-    // --- STATE ---
+    // --- STATE & PEERJS ---
+    const ROOM_PREFIX = "tusac-dk-v5-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
       localStorage.setItem("ts_player_id", playerId);
     }
 
+    let peer = null;
+    let hostConn = null;        // For klienter: forbindelse til værten
+    let clientConns = {};       // For værten: peerId -> DataConnection
+    let isHost = false;
+    let isBotGame = false;
     let currentRoom = null;
     let mySeat = null;
-    let roomRef = null;
     let roomData = null;
     let selectedCardId = null;
-    let isBotGame = false;
     let botTimer = null;
 
     // DOM
@@ -1024,6 +958,7 @@
     const nameInput = document.getElementById("player-name");
     const codeInput = document.getElementById("room-code-input");
     const errorMsg = document.getElementById("lobby-error");
+    const infoMsg = document.getElementById("lobby-info");
     const displayCode = document.getElementById("display-room-code");
     const statusText = document.getElementById("status-text");
     const deckPile = document.getElementById("deck-pile");
@@ -1048,7 +983,8 @@
 
     nameInput.value = localStorage.getItem("ts_player_name") || "";
 
-    function showError(msg) { errorMsg.textContent = msg; }
+    function showError(msg) { errorMsg.textContent = msg; infoMsg.textContent = ""; }
+    function showInfo(msg) { infoMsg.textContent = msg; errorMsg.textContent = ""; }
     function generate3DigitCode() { return Math.floor(100 + Math.random() * 900).toString(); }
 
     function getNextOccupiedSeat(players, currentSeat) {
@@ -1059,25 +995,210 @@
       return currentSeat;
     }
 
-    async function saveRoomUpdate(updates) {
-      if (isBotGame) {
-        for (const [k, v] of Object.entries(updates)) {
-          if (k === "players") roomData.players = v;
-          else roomData[k] = v;
-        }
-        renderRoom();
-      } else {
-        await update(ref(db, `rooms/${currentRoom}`), updates);
+    // Broadcast ny tilstand fra værten til alle forbundne klienter
+    function broadcastState() {
+      renderRoom();
+      if (!isHost || isBotGame) return;
+      const msg = { type: "state", roomData };
+      Object.values(clientConns).forEach(conn => {
+        if (conn && conn.open) conn.send(msg);
+      });
+    }
+
+    // Send en handling til værten (eller udfør direkte hvis man er vært / bot-spil)
+    function dispatchAction(action) {
+      if (isHost || isBotGame) {
+        processActionOnHost(mySeat, action);
+      } else if (hostConn && hostConn.open) {
+        hostConn.send({ type: "action", seat: mySeat, action });
       }
     }
 
-    // --- SPIL MOD COMPUTER (3 BOTS) ---
+    // --- VÆRTENS AUTORITATIVE SPILLOGIK ---
+    function processActionOnHost(seat, action) {
+      if (!roomData) return;
+
+      if (action.kind === "start") {
+        if (seat !== 0) return;
+        clearTimeout(botTimer);
+        winnerModal.classList.add("hidden");
+        claimModal.classList.add("hidden");
+
+        const players = roomData.players || {};
+        const deck = createShuffledDeck();
+        const updatedPlayers = {};
+        const dealerSeat = 0;
+
+        for (let s = 0; s < 4; s++) {
+          if (players[s]) {
+            const count = s === dealerSeat ? 21 : 20;
+            updatedPlayers[s] = {
+              ...players[s],
+              hand: sortHand(deck.splice(0, count)),
+              exposed: []
+            };
+          }
+        }
+        selectedCardId = null;
+        roomData = {
+          ...roomData,
+          status: "playing",
+          turn: dealerSeat,
+          phase: "discard",
+          deck,
+          openCard: null,
+          openFrom: null,
+          openSource: null,
+          passed: {},
+          winner: null,
+          lastAction: `${players[dealerSeat].name} starter (21 kort)`,
+          players: updatedPlayers
+        };
+        broadcastState();
+        if (isBotGame) scheduleBotAction();
+        return;
+      }
+
+      if (roomData.status !== "playing") return;
+
+      if (action.kind === "flip") {
+        if (roomData.turn !== seat || roomData.phase !== "draw") return;
+        const deck = roomData.deck || [];
+        if (deck.length === 0) {
+          roomData.status = "finished";
+          roomData.lastAction = "Nọc er tom – uafgjort!";
+          broadcastState();
+          return;
+        }
+        const flipped = deck.pop();
+        roomData.openCard = flipped;
+        roomData.openFrom = seat;
+        roomData.openSource = "flip";
+        roomData.phase = "claim";
+        roomData.passed = {};
+        roomData.lastAction = `${roomData.players[seat].name} vendte ${cardDisplay(flipped)}`;
+        broadcastState();
+        if (isBotGame) scheduleBotAction();
+        return;
+      }
+
+      if (action.kind === "discard") {
+        if (roomData.turn !== seat || roomData.phase !== "discard") return;
+        const p = roomData.players[seat];
+        const idx = p.hand.indexOf(action.cardId);
+        if (idx === -1) return;
+        const [removed] = p.hand.splice(idx, 1);
+        if (seat === mySeat) selectedCardId = null;
+
+        roomData.openCard = removed;
+        roomData.openFrom = seat;
+        roomData.openSource = "discard";
+        roomData.phase = "claim";
+        roomData.passed = {};
+        roomData.lastAction = `${p.name} smed ${cardDisplay(removed)}`;
+        broadcastState();
+        if (isBotGame) scheduleBotAction();
+        return;
+      }
+
+      if (action.kind === "claim") {
+        if (roomData.phase !== "claim" || !roomData.openCard) return;
+        const p = roomData.players[seat];
+        const opt = action.opt;
+
+        if (opt.type === "toi") {
+          roomData.status = "finished";
+          roomData.winner = { seat, name: p.name };
+          roomData.openCard = null;
+          roomData.lastAction = `🏆 ${p.name} vandt (Tới)!`;
+          broadcastState();
+          return;
+        }
+
+        for (const cid of opt.cardsFromHand) {
+          const i = p.hand.indexOf(cid);
+          if (i !== -1) p.hand.splice(i, 1);
+        }
+        p.hand = sortHand(p.hand);
+        if (!p.exposed) p.exposed = [];
+        p.exposed.push([roomData.openCard, ...opt.cardsFromHand]);
+
+        roomData.openCard = null;
+        roomData.openFrom = null;
+        roomData.openSource = null;
+        roomData.passed = {};
+        roomData.turn = seat;
+        roomData.phase = "discard";
+        roomData.lastAction = `${p.name} tog ${opt.label}`;
+        if (seat === mySeat) selectedCardId = null;
+        broadcastState();
+        if (isBotGame) scheduleBotAction();
+        return;
+      }
+
+      if (action.kind === "toi_self") {
+        const p = roomData.players[seat];
+        if (canWin(p.hand || [])) {
+          roomData.status = "finished";
+          roomData.winner = { seat, name: p.name };
+          roomData.lastAction = `🏆 ${p.name} vandt (Tới)!`;
+          broadcastState();
+        }
+        return;
+      }
+
+      if (action.kind === "pass") {
+        if (roomData.phase !== "claim" || !roomData.openCard) return;
+        roomData.passed = roomData.passed || {};
+        roomData.passed[seat] = true;
+
+        if (isBotGame) {
+          renderRoom();
+          scheduleBotAction();
+          return;
+        }
+
+        // Online (PeerJS): tjek om alle andre menneskelige spillere, der har en Ăn-mulighed, også har passet
+        const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
+        const someoneStillNeedsToAct = Object.keys(roomData.players).some(sStr => {
+          const s = parseInt(sStr, 10);
+          if (roomData.passed[s]) return false;
+          const p = roomData.players[s];
+          if (!p) return false;
+          const opts = getClaimOptions(
+            p.hand || [],
+            roomData.openCard,
+            nextSeat === s,
+            roomData.openSource === "flip" && roomData.openFrom === s
+          );
+          return opts.length > 0;
+        });
+
+        if (!someoneStillNeedsToAct) {
+          roomData.openCard = null;
+          roomData.openFrom = null;
+          roomData.openSource = null;
+          roomData.passed = {};
+          if ((roomData.deck || []).length === 0) {
+            roomData.status = "finished";
+            roomData.lastAction = "Nọc er tom – uafgjort!";
+          } else {
+            roomData.turn = nextSeat;
+            roomData.phase = "draw";
+          }
+        }
+        broadcastState();
+      }
+    }
+
+    // --- BOT-SPIL (LOKALT) ---
     document.getElementById("btn-solo").addEventListener("click", () => {
       const name = nameInput.value.trim() || "Dig";
       localStorage.setItem("ts_player_name", name);
       showError("");
 
       isBotGame = true;
+      isHost = true;
       currentRoom = "BOT";
       mySeat = 0;
       selectedCardId = null;
@@ -1096,7 +1217,7 @@
       displayCode.textContent = "BOT";
       lobbyScreen.classList.remove("active");
       gameScreen.classList.add("active");
-      startGame();
+      processActionOnHost(0, { kind: "start" });
     });
 
     function chooseBotDiscard(hand) {
@@ -1120,7 +1241,6 @@
           nextSeat === mySeat,
           roomData.openSource === "flip" && roomData.openFrom === mySeat
         );
-        // Hvis spilleren selv har en Ăn-mulighed og ikke har trykket Spring endnu, venter vi
         if (myOpts.length > 0 && !(roomData.passed && roomData.passed[mySeat])) return;
 
         botTimer = setTimeout(() => {
@@ -1138,20 +1258,19 @@
             );
             if (opts.length > 0) {
               opts.sort((a, b) => b.priority - a.priority);
-              const top = opts[0];
-              if (!bestClaim || top.priority > bestClaim.opt.priority) {
-                bestClaim = { seat: s, opt: top };
+              if (!bestClaim || opts[0].priority > bestClaim.opt.priority) {
+                bestClaim = { seat: s, opt: opts[0] };
               }
             }
           }
 
           if (bestClaim) {
-            executeClaim(bestClaim.seat, bestClaim.opt);
+            processActionOnHost(bestClaim.seat, { kind: "claim", opt: bestClaim.opt });
           } else {
             roomData.openCard = null;
             roomData.openFrom = null;
             roomData.openSource = null;
-            roomData.passed = null;
+            roomData.passed = {};
             if ((roomData.deck || []).length === 0) {
               roomData.status = "finished";
               roomData.lastAction = "Nọc er tom – uafgjort!";
@@ -1172,247 +1291,169 @@
       botTimer = setTimeout(() => {
         if (!roomData || roomData.status !== "playing") return;
         if (roomData.phase === "draw") {
-          flipFromDeck(roomData.turn);
+          processActionOnHost(roomData.turn, { kind: "flip" });
         } else if (roomData.phase === "discard") {
-          const cardId = chooseBotDiscard(active.hand);
-          discardCard(roomData.turn, cardId);
+          processActionOnHost(roomData.turn, { kind: "discard", cardId: chooseBotDiscard(active.hand) });
         }
       }, 650);
     }
 
-    // --- ONLINE (FIREBASE) ---
-    document.getElementById("btn-create").addEventListener("click", async () => {
+    // --- PEERJS: OPRET RUM (VÆRT) ---
+    document.getElementById("btn-create").addEventListener("click", () => {
       const name = nameInput.value.trim();
       if (!name) return showError("Indtast venligst dit navn.");
       localStorage.setItem("ts_player_name", name);
-      showError("");
+      showInfo("Opretter rum...");
 
-      try {
-        let code = generate3DigitCode();
-        let snap = await get(ref(db, `rooms/${code}`));
-        while (snap.exists()) {
-          code = generate3DigitCode();
-          snap = await get(ref(db, `rooms/${code}`));
-        }
-        await set(ref(db, `rooms/${code}`), {
+      const code = generate3DigitCode();
+      const hostPeerId = ROOM_PREFIX + code;
+
+      if (peer) peer.destroy();
+      peer = new Peer(hostPeerId);
+
+      peer.on("open", () => {
+        isHost = true;
+        isBotGame = false;
+        currentRoom = code;
+        mySeat = 0;
+        clientConns = {};
+
+        roomData = {
           status: "lobby",
           hostId: playerId,
-          createdAt: Date.now(),
-          players: { "0": { id: playerId, name, joinedAt: Date.now() } }
+          players: {
+            "0": { id: playerId, name, isBot: false, hand: [], exposed: [] }
+          }
+        };
+
+        displayCode.textContent = code;
+        showInfo("");
+        lobbyScreen.classList.remove("active");
+        gameScreen.classList.add("active");
+        renderRoom();
+      });
+
+      peer.on("connection", (conn) => {
+        conn.on("data", (msg) => {
+          if (msg.type === "join") {
+            let assignedSeat = null;
+            for (let i = 0; i < 4; i++) {
+              if (roomData.players[i] && roomData.players[i].id === msg.playerId) {
+                assignedSeat = i;
+                break;
+              }
+            }
+            if (assignedSeat === null && roomData.status === "lobby") {
+              for (let i = 0; i < 4; i++) {
+                if (!roomData.players[i]) { assignedSeat = i; break; }
+              }
+            }
+            if (assignedSeat === null) {
+              conn.send({ type: "error", message: roomData.status === "playing" ? "Spillet er i gang." : "Bordet er fyldt (4/4)." });
+              return;
+            }
+            clientConns[msg.playerId] = conn;
+            roomData.players[assignedSeat] = {
+              id: msg.playerId,
+              name: msg.name,
+              isBot: false,
+              hand: roomData.players[assignedSeat]?.hand || [],
+              exposed: roomData.players[assignedSeat]?.exposed || []
+            };
+            conn.send({ type: "joined", seat: assignedSeat, code: currentRoom, roomData });
+            broadcastState();
+          } else if (msg.type === "action") {
+            processActionOnHost(msg.seat, msg.action);
+          }
         });
-        enterOnlineRoom(code, 0);
-      } catch (err) {
-        showError("Kunne ikke forbinde til Firebase. Tjek dine nøgler.");
-      }
+
+        conn.on("close", () => {
+          for (const [pid, c] of Object.entries(clientConns)) {
+            if (c === conn) delete clientConns[pid];
+          }
+        });
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "unavailable-id") {
+          showError("Koden var optaget – prøv at trykke Opret igen.");
+        } else {
+          showError("PeerJS-fejl: " + err.type);
+        }
+      });
     });
 
-    document.getElementById("btn-join").addEventListener("click", async () => {
+    // --- PEERJS: DELTAG I RUM (KLIENT) ---
+    document.getElementById("btn-join").addEventListener("click", () => {
       const name = nameInput.value.trim();
       const code = codeInput.value.trim();
       if (!name) return showError("Indtast venligst dit navn.");
       if (!/^\d{3}$/.test(code)) return showError("Koden skal være præcis 3 tal.");
       localStorage.setItem("ts_player_name", name);
-      showError("");
+      showInfo("Forbinder til rum " + code + "...");
 
-      try {
-        const rRef = ref(db, `rooms/${code}`);
-        const snap = await get(rRef);
-        if (!snap.exists()) return showError("Rummet findes ikke.");
+      if (peer) peer.destroy();
+      peer = new Peer();
 
-        const data = snap.val();
-        const players = data.players || {};
-        let assignedSeat = null;
-        for (let i = 0; i < 4; i++) {
-          if (players[i] && players[i].id === playerId) { assignedSeat = i; break; }
-        }
-        if (assignedSeat === null) {
-          if (data.status === "playing") return showError("Spillet er allerede i gang.");
-          for (let i = 0; i < 4; i++) {
-            if (!players[i]) { assignedSeat = i; break; }
-          }
-        }
-        if (assignedSeat === null) return showError("Bordet er fyldt (4/4).");
+      peer.on("open", () => {
+        isHost = false;
+        isBotGame = false;
+        hostConn = peer.connect(ROOM_PREFIX + code, { reliable: true });
 
-        await update(ref(db, `rooms/${code}/players/${assignedSeat}`), {
-          id: playerId, name, joinedAt: Date.now()
+        hostConn.on("open", () => {
+          hostConn.send({ type: "join", playerId, name });
         });
-        enterOnlineRoom(code, assignedSeat);
-      } catch (err) {
-        showError("Kunne ikke forbinde til Firebase. Tjek dine nøgler.");
-      }
+
+        hostConn.on("data", (msg) => {
+          if (msg.type === "error") {
+            showError(msg.message);
+          } else if (msg.type === "joined") {
+            currentRoom = msg.code;
+            mySeat = msg.seat;
+            roomData = msg.roomData;
+            displayCode.textContent = currentRoom;
+            showInfo("");
+            lobbyScreen.classList.remove("active");
+            gameScreen.classList.add("active");
+            renderRoom();
+          } else if (msg.type === "state") {
+            roomData = msg.roomData;
+            renderRoom();
+          }
+        });
+
+        hostConn.on("close", () => {
+          alert("Forbindelsen til værten blev afbrudt.");
+          leaveRoom();
+        });
+      });
+
+      peer.on("error", (err) => {
+        showError("Kunne ikke finde rum " + code + " (" + err.type + ")");
+      });
     });
 
-    function enterOnlineRoom(code, seat) {
-      isBotGame = false;
-      currentRoom = code;
-      mySeat = seat;
-      selectedCardId = null;
-      displayCode.textContent = code;
-      lobbyScreen.classList.remove("active");
-      gameScreen.classList.add("active");
-
-      roomRef = ref(db, `rooms/${code}`);
-      onValue(roomRef, (snap) => {
-        if (!snap.exists()) { leaveRoom(false); return; }
-        roomData = snap.val();
-        renderRoom();
-      });
-    }
-
-    // --- SPILHANDLINGER ---
-    async function startGame() {
-      if (!roomData || roomData.hostId !== playerId) return;
-      clearTimeout(botTimer);
-      winnerModal.classList.add("hidden");
-      claimModal.classList.add("hidden");
-
-      const players = roomData.players || {};
-      const deck = createShuffledDeck();
-      const updatedPlayers = {};
-      const dealerSeat = mySeat;
-
-      for (let s = 0; s < 4; s++) {
-        if (players[s]) {
-          const count = s === dealerSeat ? 21 : 20;
-          updatedPlayers[s] = {
-            ...players[s],
-            hand: sortHand(deck.splice(0, count)),
-            exposed: []
-          };
-        }
-      }
-
-      selectedCardId = null;
-      await saveRoomUpdate({
-        status: "playing",
-        turn: dealerSeat,
-        phase: "discard",
-        deck,
-        openCard: null,
-        openFrom: null,
-        openSource: null,
-        passed: null,
-        winner: null,
-        lastAction: `${players[dealerSeat].name} starter (21 kort)`,
-        players: updatedPlayers
-      });
-      if (isBotGame) scheduleBotAction();
-    }
-
-    btnStart.addEventListener("click", startGame);
-    document.getElementById("btn-winner-new").addEventListener("click", startGame);
+    // --- KNAP-EVENTS ---
+    btnStart.addEventListener("click", () => dispatchAction({ kind: "start" }));
+    document.getElementById("btn-winner-new").addEventListener("click", () => dispatchAction({ kind: "start" }));
     document.getElementById("btn-winner-close").addEventListener("click", () => winnerModal.classList.add("hidden"));
 
-    async function flipFromDeck(seat) {
-      if (!roomData || roomData.status !== "playing") return;
-      if (roomData.turn !== seat || roomData.phase !== "draw") return;
-
-      const deck = roomData.deck ? [...roomData.deck] : [];
-      if (deck.length === 0) {
-        await saveRoomUpdate({ status: "finished", lastAction: "Nọc er tom – uafgjort!" });
-        return;
-      }
-
-      const flipped = deck.pop();
-      const pName = roomData.players[seat].name;
-      await saveRoomUpdate({
-        deck,
-        openCard: flipped,
-        openFrom: seat,
-        openSource: "flip",
-        phase: "claim",
-        passed: null,
-        lastAction: `${pName} vendte ${cardDisplay(flipped)}`
-      });
-      if (isBotGame) scheduleBotAction();
-    }
-
-    btnDraw.addEventListener("click", () => flipFromDeck(mySeat));
-    deckPile.addEventListener("click", () => flipFromDeck(mySeat));
-
-    async function discardCard(seat, cardId) {
-      if (!roomData || roomData.status !== "playing") return;
-      if (roomData.turn !== seat || roomData.phase !== "discard") return;
-
-      const players = JSON.parse(JSON.stringify(roomData.players));
-      const hand = players[seat].hand || [];
-      const idx = hand.indexOf(cardId);
-      if (idx === -1) return;
-
-      const [removed] = hand.splice(idx, 1);
-      players[seat].hand = hand;
-      if (seat === mySeat) selectedCardId = null;
-
-      await saveRoomUpdate({
-        players,
-        openCard: removed,
-        openFrom: seat,
-        openSource: "discard",
-        phase: "claim",
-        passed: null,
-        lastAction: `${players[seat].name} smed ${cardDisplay(removed)}`
-      });
-      if (isBotGame) scheduleBotAction();
-    }
+    btnDraw.addEventListener("click", () => dispatchAction({ kind: "flip" }));
+    deckPile.addEventListener("click", () => dispatchAction({ kind: "flip" }));
 
     btnDiscard.addEventListener("click", () => {
-      if (selectedCardId) discardCard(mySeat, selectedCardId);
+      if (selectedCardId) dispatchAction({ kind: "discard", cardId: selectedCardId });
     });
 
-    async function executeClaim(seat, opt) {
-      claimModal.classList.add("hidden");
-      const players = JSON.parse(JSON.stringify(roomData.players));
-      const p = players[seat];
-      const openCard = roomData.openCard;
-
-      if (opt.type === "toi") {
-        await saveRoomUpdate({
-          status: "finished",
-          winner: { seat, name: p.name },
-          openCard: null,
-          lastAction: `🏆 ${p.name} vandt (Tới)!`
-        });
-        return;
-      }
-
-      const hand = p.hand || [];
-      for (const cid of opt.cardsFromHand) {
-        const i = hand.indexOf(cid);
-        if (i !== -1) hand.splice(i, 1);
-      }
-      p.hand = sortHand(hand);
-      if (!p.exposed) p.exposed = [];
-      p.exposed.push([openCard, ...opt.cardsFromHand]);
-
-      selectedCardId = null;
-      await saveRoomUpdate({
-        players,
-        openCard: null,
-        openFrom: null,
-        openSource: null,
-        passed: null,
-        turn: seat,
-        phase: "discard",
-        lastAction: `${p.name} tog ${opt.label}`
-      });
-      if (isBotGame) scheduleBotAction();
-    }
-
-    btnToi.addEventListener("click", async () => {
+    btnToi.addEventListener("click", () => {
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.phase === "claim" && roomData.openCard) {
         const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
         const opts = getClaimOptions(roomData.players[mySeat].hand || [], roomData.openCard, nextSeat === mySeat, roomData.openSource === "flip" && roomData.openFrom === mySeat);
         const toiOpt = opts.find(o => o.type === "toi");
-        if (toiOpt) return executeClaim(mySeat, toiOpt);
+        if (toiOpt) return dispatchAction({ kind: "claim", opt: toiOpt });
       }
-      if (canWin(roomData.players[mySeat].hand || [])) {
-        await saveRoomUpdate({
-          status: "finished",
-          winner: { seat: mySeat, name: roomData.players[mySeat].name },
-          lastAction: `🏆 ${roomData.players[mySeat].name} vandt (Tới)!`
-        });
-      }
+      dispatchAction({ kind: "toi_self" });
     });
 
     btnAn.addEventListener("click", () => {
@@ -1426,7 +1467,7 @@
       ).filter(o => o.type !== "toi");
 
       if (opts.length === 1) {
-        executeClaim(mySeat, opts[0]);
+        dispatchAction({ kind: "claim", opt: opts[0] });
       } else if (opts.length > 1) {
         claimModalDesc.textContent = `Kort på bordet: ${cardDisplay(roomData.openCard)}`;
         claimOptionsEl.innerHTML = "";
@@ -1434,7 +1475,10 @@
           const b = document.createElement("button");
           b.className = "option-btn";
           b.textContent = opt.label;
-          b.addEventListener("click", () => executeClaim(mySeat, opt));
+          b.addEventListener("click", () => {
+            claimModal.classList.add("hidden");
+            dispatchAction({ kind: "claim", opt });
+          });
           claimOptionsEl.appendChild(b);
         });
         claimModal.classList.remove("hidden");
@@ -1442,31 +1486,11 @@
     });
 
     document.getElementById("btn-modal-cancel").addEventListener("click", () => claimModal.classList.add("hidden"));
-
-    btnPass.addEventListener("click", async () => {
-      if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return;
-      const passed = { ...(roomData.passed || {}) };
-      passed[mySeat] = true;
-
-      if (isBotGame) {
-        roomData.passed = passed;
-        renderRoom();
-        scheduleBotAction();
-      } else {
-        const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
-        await saveRoomUpdate({
-          passed,
-          openCard: null,
-          openFrom: null,
-          openSource: null,
-          turn: nextSeat,
-          phase: "draw"
-        });
-      }
-    });
+    btnPass.addEventListener("click", () => dispatchAction({ kind: "pass" }));
 
     // --- RENDER ---
     function renderRoom() {
+      if (!roomData) return;
       const players = roomData.players || {};
       let count = 0;
 
@@ -1554,7 +1578,6 @@
     }
 
     function updateActionButtons() {
-      const isHost = roomData && roomData.hostId === playerId;
       const isPlaying = roomData && roomData.status === "playing";
       const isMyTurn = isPlaying && roomData.turn === mySeat;
       const myHand = (roomData && roomData.players && roomData.players[mySeat] && roomData.players[mySeat].hand) || [];
@@ -1613,16 +1636,15 @@
     }
 
     // --- FORLAD RUM ---
-    async function leaveRoom(removeFromDb = true) {
+    function leaveRoom() {
       clearTimeout(botTimer);
       claimModal.classList.add("hidden");
       winnerModal.classList.add("hidden");
-      if (!isBotGame) {
-        if (roomRef) off(roomRef);
-        if (removeFromDb && currentRoom !== null && mySeat !== null) {
-          await remove(ref(db, `rooms/${currentRoom}/players/${mySeat}`));
-        }
-      }
+      if (hostConn) { hostConn.close(); hostConn = null; }
+      Object.values(clientConns).forEach(c => c.close());
+      clientConns = {};
+      if (peer) { peer.destroy(); peer = null; }
+      isHost = false;
       isBotGame = false;
       currentRoom = null;
       mySeat = null;
@@ -1631,7 +1653,7 @@
       gameScreen.classList.remove("active");
       lobbyScreen.classList.add("active");
     }
-    document.getElementById("btn-leave").addEventListener("click", () => leaveRoom(true));
+    document.getElementById("btn-leave").addEventListener("click", leaveRoom);
   </script>
 </body>
 </html>
