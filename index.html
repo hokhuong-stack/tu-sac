@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v32)</title>
+  <title>Tứ Sắc – Fire Farver (v33)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1235,7 +1235,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v32</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v33</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1376,7 +1376,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v32",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v33",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1459,7 +1459,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v32",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v33",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1542,7 +1542,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v32",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v33",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -1968,15 +1968,12 @@
         }
       }
 
-      // 2. Intakte stiger: Tướng-Sĩ-Tượng (0-1-2) og Xe-Pháo-Mã (3-4-5) i samme farve
-      const seqGroups = [[0, 1, 2], [3, 4, 5]];
+      // 2. Intakte Tướng-Sĩ-Tượng-stiger (0-1-2) i samme farve (Xe-Pháo-Mã låses ikke)
       for (const c of COLORS) {
-        for (const ranks of seqGroups) {
-          const pools = ranks.map(r => (byKey[`${c}_${r}`] || []).filter(id => !protectedIds.has(id)));
-          const usableCount = Math.min(...pools.map(arr => arr.length));
-          for (let i = 0; i < usableCount; i++) {
-            pools.forEach(arr => protectedIds.add(arr[i]));
-          }
+        const pools = [0, 1, 2].map(r => (byKey[`${c}_${r}`] || []).filter(id => !protectedIds.has(id)));
+        const usableCount = Math.min(...pools.map(arr => arr.length));
+        for (let i = 0; i < usableCount; i++) {
+          pools.forEach(arr => protectedIds.add(arr[i]));
         }
       }
 
@@ -2023,10 +2020,30 @@
           return byKey[k].find(id => !protectedCards.has(id)) || null;
         };
         if (open.rank === 0 || open.rank === 1 || open.rank === 2) {
-          const needed = [0, 1, 2].filter(r => r !== open.rank).map(r => `${open.color}_${r}`);
-          const picked = needed.map(pickUnprotected);
-          if (picked.every(Boolean)) {
-            options.push({ type: "seq", seqKind: 1, color: open.color, cardsFromHand: picked, tier: 1, priority: 10 });
+          const neededRanks = [0, 1, 2].filter(r => r !== open.rank);
+          const pools = neededRanks.map(r =>
+            locked.has(`${open.color}_${r}`)
+              ? []
+              : (byKey[`${open.color}_${r}`] || []).filter(id => !protectedCards.has(id))
+          );
+          if (pools.every(p => p.length > 0)) {
+            const seenCombos = new Set();
+            const buildCombos = (idx, acc) => {
+              if (idx === pools.length) {
+                const sig = [...acc].sort().join(",");
+                if (!seenCombos.has(sig)) {
+                  seenCombos.add(sig);
+                  options.push({ type: "seq", seqKind: 1, color: open.color, cardsFromHand: [...acc], tier: 1, priority: 10 });
+                }
+                return;
+              }
+              for (const cid of pools[idx]) {
+                acc.push(cid);
+                buildCombos(idx + 1, acc);
+                acc.pop();
+              }
+            };
+            buildCombos(0, []);
           }
         }
         if (open.rank === 3 || open.rank === 4 || open.rank === 5) {
@@ -2036,32 +2053,41 @@
             options.push({ type: "seq", seqKind: 2, color: open.color, cardsFromHand: picked, tier: 1, priority: 10 });
           }
         }
-        if (open.rank === 6 && sameCards.length === 0) {
-          const otherColors = COLORS.filter(c => c !== open.color && pickUnprotected(`${c}_6`));
-          if (otherColors.length >= 3) {
-            options.push({
-              type: "tot4",
-              colors: [open.color, otherColors[0], otherColors[1], otherColors[2]],
-              cardsFromHand: [
-                pickUnprotected(`${otherColors[0]}_6`),
-                pickUnprotected(`${otherColors[1]}_6`),
-                pickUnprotected(`${otherColors[2]}_6`)
-              ],
-              tier: 1,
-              priority: 12
-            });
+        if (open.rank === 6 && sameCards.length < 3) {
+          const otherCols = COLORS
+            .map(c => ({ c, card: c !== open.color ? pickUnprotected(`${c}_6`) : null }))
+            .filter(x => x.card);
+
+          if (otherCols.length >= 3) {
+            for (let i = 0; i < otherCols.length; i++) {
+              for (let j = i + 1; j < otherCols.length; j++) {
+                for (let k = j + 1; k < otherCols.length; k++) {
+                  const chosen = [otherCols[i], otherCols[j], otherCols[k]];
+                  options.push({
+                    type: "tot4",
+                    colors: [open.color, ...chosen.map(x => x.c)],
+                    cardsFromHand: chosen.map(x => x.card),
+                    tier: 1,
+                    priority: 12
+                  });
+                }
+              }
+            }
           }
-          if (otherColors.length >= 2) {
-            options.push({
-              type: "tot",
-              colors: [open.color, otherColors[0], otherColors[1]],
-              cardsFromHand: [
-                pickUnprotected(`${otherColors[0]}_6`),
-                pickUnprotected(`${otherColors[1]}_6`)
-              ],
-              tier: 1,
-              priority: 10
-            });
+
+          if (otherCols.length >= 2) {
+            for (let i = 0; i < otherCols.length; i++) {
+              for (let j = i + 1; j < otherCols.length; j++) {
+                const chosen = [otherCols[i], otherCols[j]];
+                options.push({
+                  type: "tot",
+                  colors: [open.color, ...chosen.map(x => x.c)],
+                  cardsFromHand: chosen.map(x => x.card),
+                  tier: 1,
+                  priority: 10
+                });
+              }
+            }
           }
         }
       }
@@ -2170,7 +2196,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v32-";
+    const ROOM_PREFIX = "tusac-dk-v33-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
