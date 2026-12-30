@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (v17)</title>
+  <title>Tứ Sắc – Fire Farver (v18)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -535,8 +535,8 @@
     }
 
     #board-zone {
-      flex: 1 1 56%;
-      padding: 8px 8px 4px 8px;
+      flex: 1 1 60%;
+      padding: 6px 6px 4px 6px;
       display: flex;
       align-items: stretch;
       justify-content: center;
@@ -629,42 +629,72 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    .seat-top    { top: 4px; left: 50%; transform: translateX(-50%); }
-    .seat-left   { left: 6px; top: 50%; transform: translateY(-50%); }
-    .seat-right  { right: 6px; top: 50%; transform: translateY(-50%); }
-    .seat-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .seat-top    { top: 10px; left: 50%; transform: translateX(-50%); width: 148px; }
+    .seat-left   { left: 8px; top: 50%; transform: translateY(-50%); width: 96px; }
+    .seat-right  { right: 8px; top: 50%; transform: translateY(-50%); width: 96px; }
+    .seat-bottom { bottom: 10px; left: 50%; transform: translateX(-50%); width: 220px; }
 
-    /* Synlige stik (exposed melds) foran hver stol */
+    /* Synlige stik (exposed melds) – lagt pænt ind mod midten uden at kollidere med Nọc/BORD */
     .exposed-area {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 3px;
-      max-width: 175px;
-      margin-top: 1px;
+      max-width: 156px;
+      margin-top: 2px;
     }
-    .seat-left .exposed-area,
+    .seat-top .exposed-area {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 184px;
+      max-width: 184px;
+      margin-top: 2px;
+      z-index: 2;
+    }
+    .seat-left .exposed-area {
+      position: absolute;
+      left: calc(100% + 4px);
+      top: 50%;
+      transform: translateY(-50%);
+      width: 78px;
+      max-width: 78px;
+      justify-content: flex-start;
+    }
     .seat-right .exposed-area {
-      max-width: 72px;
+      position: absolute;
+      right: calc(100% + 4px);
+      top: 50%;
+      transform: translateY(-50%);
+      width: 78px;
+      max-width: 78px;
+      justify-content: flex-end;
     }
     .seat-bottom .exposed-area {
-      max-width: 290px;
-      margin-bottom: 2px;
+      position: absolute;
+      bottom: calc(100% + 2px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      max-width: 280px;
+      margin-bottom: 0;
+      z-index: 2;
     }
     .meld-group {
       display: flex;
-      background: rgba(0, 0, 0, 0.42);
+      background: rgba(0, 0, 0, 0.52);
       border-radius: 5px;
       padding: 1.5px;
-      border: 1px solid rgba(245, 200, 91, 0.42);
+      border: 1px solid rgba(245, 200, 91, 0.48);
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
     }
     .mini-card {
-      width: 17px;
-      height: 26px;
+      width: 18px;
+      height: 27px;
       border-radius: 3px;
       font-family: var(--font-hanzi);
-      font-size: 0.66rem;
+      font-size: 0.7rem;
       font-weight: 900;
       display: flex;
       align-items: center;
@@ -675,16 +705,20 @@
     }
     .mini-card:first-child { margin-left: 0; }
 
-    /* Midten (Nọc & åbent/smidt kort) */
+    /* Midten (Nọc & åbent/smidt kort) – reserveret fri zone */
     .table-center {
       position: absolute;
-      top: 55%;
+      top: 51%;
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
-      gap: 16px;
+      gap: 12px;
       align-items: center;
-      z-index: 3;
+      z-index: 4;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(7, 26, 17, 0.48);
+      backdrop-filter: blur(2px);
     }
     .deck-pile, .open-pile {
       width: 50px;
@@ -782,21 +816,23 @@
 
     .last-action-banner {
       position: absolute;
-      top: 73%;
+      top: calc(51% + 66px);
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(7, 11, 14, 0.78);
-      border: 1px solid rgba(245, 200, 91, 0.22);
+      background: rgba(7, 11, 14, 0.9);
+      border: 1px solid rgba(245, 200, 91, 0.38);
       padding: 2px 10px;
       border-radius: 10px;
       font-size: 0.66rem;
-      color: #e6eef2;
+      color: #ffe699;
+      font-weight: 700;
       white-space: nowrap;
-      max-width: 90%;
+      max-width: 82%;
       overflow: hidden;
       text-overflow: ellipsis;
       pointer-events: none;
-      z-index: 4;
+      z-index: 6;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
     }
 
     /* --- HANDLINGSBJÆLKE --- */
@@ -835,7 +871,7 @@
 
     /* --- NEDERSTE ~38%: KORTBAKKE --- */
     #hand-zone {
-      flex: 0 0 38%;
+      flex: 0 0 34%;
       background: radial-gradient(ellipse at top, #18212b 0%, var(--tray-bg) 70%);
       border-top: 1.5px solid rgba(245, 200, 91, 0.26);
       border-top-left-radius: 20px;
@@ -1153,7 +1189,7 @@
       </div>
 
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v17</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v18</p>
 
       <div id="lang-bar">
         <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
@@ -1294,7 +1330,7 @@
     // --- SPROG (DA / VI / EN) ---
     const I18N = {
       da: {
-        subtitle: "Fire farver · PeerJS · DA/VI/EN · v17",
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v18",
         namePh: "Dit navn",
         defaultYou: "Dig",
         create: "Opret rum (PeerJS)",
@@ -1377,7 +1413,7 @@
         colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
       },
       vi: {
-        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v17",
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v18",
         namePh: "Tên của bạn",
         defaultYou: "Bạn",
         create: "Tạo phòng (PeerJS)",
@@ -1460,7 +1496,7 @@
         colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
       },
       en: {
-        subtitle: "Four Colors · PeerJS · DA/VI/EN · v17",
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v18",
         namePh: "Your name",
         defaultYou: "You",
         create: "Create room (PeerJS)",
@@ -2041,7 +2077,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v17-";
+    const ROOM_PREFIX = "tusac-dk-v18-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
