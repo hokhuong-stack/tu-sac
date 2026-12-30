@@ -3,19 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Tứ Sắc – Fire Farver (PeerJS v6)</title>
+  <title>Tứ Sắc – Fire Farver (v12)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-dark: #0f1419;
-      --wood: #4a2c18;
-      --wood-dark: #2c180c;
-      --felt-light: #1e6b43;
-      --felt-dark: #0f3d24;
-      --gold: #f5c451;
-      --tray-bg: #161c24;
-      --card-w: 34px;
-      --card-h: 84px;
+      --bg-dark: #090d10;
+      --wood: #543118;
+      --wood-light: #7c4a26;
+      --wood-dark: #261408;
+      --felt-light: #1f7347;
+      --felt-mid: #145332;
+      --felt-dark: #0a2e1b;
+      --gold: #f5c85b;
+      --gold-bright: #ffe699;
+      --gold-deep: #b88422;
+      --tray-bg: #11161d;
+      --card-w: clamp(30px, 8.3vw, 42px);
+      --card-h: clamp(78px, 20.8vw, 106px);
+      --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-display: "Cinzel", Georgia, serif;
+      --font-hanzi: "Noto Serif TC", "Songti TC", "PMingLiU", "KaiTi", "STKaiti", serif;
     }
 
     * {
@@ -28,11 +38,12 @@
 
     html, body {
       width: 100%;
-      height: 100dvh;
+      height: 100%;
+      min-height: 100dvh;
       overflow: hidden;
       background: var(--bg-dark);
       color: #fff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-ui);
     }
 
     .screen {
@@ -47,59 +58,331 @@
       display: none !important;
     }
 
-    /* --- LOBBY --- */
+    /* =========================================
+       LOBBY – IMPERIAL JADE & GOLD AESTHETIC
+       ========================================= */
     #lobby-screen {
+      position: relative;
+      flex-direction: column;
+      align-items: center;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(30, 115, 70, 0.55) 0%, rgba(12, 42, 27, 0.65) 42%, #070b0d 88%);
+    }
+
+    /* Traditional lattice overlay */
+    .lobby-bg-pattern {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(245, 200, 91, 0.25) 0 1px, transparent 1px 26px),
+        repeating-linear-gradient(-45deg, rgba(245, 200, 91, 0.25) 0 1px, transparent 1px 26px);
+      mask-image: radial-gradient(circle at center, black 30%, transparent 85%);
+      -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 85%);
+    }
+
+    /* Ambient floating golden glow orbs */
+    .lobby-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(55px);
+      pointer-events: none;
+      opacity: 0.35;
+      animation: orbFloat 9s ease-in-out infinite alternate;
+    }
+    .lobby-orb.orb-1 {
+      width: 260px;
+      height: 260px;
+      top: -60px;
+      left: -50px;
+      background: radial-gradient(circle, #f5c85b, transparent 70%);
+    }
+    .lobby-orb.orb-2 {
+      width: 300px;
+      height: 300px;
+      bottom: -90px;
+      right: -70px;
+      background: radial-gradient(circle, #1f8a52, transparent 70%);
+      animation-delay: -4s;
+    }
+    .lobby-orb.orb-3 {
+      width: 180px;
+      height: 180px;
+      top: 40%;
+      right: 5%;
+      background: radial-gradient(circle, #c9382b, transparent 70%);
+      opacity: 0.22;
+      animation-duration: 12s;
+    }
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(18px, -22px) scale(1.1); }
+    }
+
+    /* Floating golden embers */
+    .lobby-sparks {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .spark {
+      position: absolute;
+      bottom: -12px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      box-shadow: 0 0 8px var(--gold), 0 0 14px rgba(245, 200, 91, 0.7);
+      opacity: 0;
+      animation: sparkRise 8s linear infinite;
+    }
+    .spark:nth-child(1) { left: 12%; animation-duration: 7.5s; animation-delay: 0s; width: 3px; height: 3px; }
+    .spark:nth-child(2) { left: 28%; animation-duration: 9.2s; animation-delay: 1.5s; }
+    .spark:nth-child(3) { left: 46%; animation-duration: 6.8s; animation-delay: 3s; width: 2.5px; height: 2.5px; }
+    .spark:nth-child(4) { left: 65%; animation-duration: 10s; animation-delay: 0.8s; }
+    .spark:nth-child(5) { left: 82%; animation-duration: 8.4s; animation-delay: 2.4s; width: 3px; height: 3px; }
+    .spark:nth-child(6) { left: 91%; animation-duration: 7.1s; animation-delay: 4.2s; }
+    @keyframes sparkRise {
+      0%   { transform: translateY(0) translateX(0) scale(0.6); opacity: 0; }
+      15%  { opacity: 0.85; }
+      80%  { opacity: 0.45; }
+      100% { transform: translateY(-102dvh) translateX(24px) scale(1.15); opacity: 0; }
+    }
+
+    /* margin: auto centers cleanly when shorter than viewport AND scrolls safely from top when taller */
+    .lobby-card {
+      position: relative;
+      z-index: 2;
+      margin: auto;
+      width: 100%;
+      max-width: 356px;
+      background: linear-gradient(165deg, rgba(20, 30, 26, 0.9) 0%, rgba(11, 16, 20, 0.95) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 200, 91, 0.42);
+      border-radius: 22px;
+      padding: 18px 20px 16px;
+      text-align: center;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(245, 200, 91, 0.12) inset,
+        0 0 38px rgba(245, 200, 91, 0.08);
+      animation: cardEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .lobby-card::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 17px;
+      border: 1px solid rgba(245, 200, 91, 0.14);
+      pointer-events: none;
+    }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Corner gold accents */
+    .corner {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-color: rgba(245, 200, 91, 0.65);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .corner.tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-top-left-radius: 5px; }
+    .corner.tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-top-right-radius: 5px; }
+    .corner.bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-bottom-left-radius: 5px; }
+    .corner.br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-bottom-right-radius: 5px; }
+
+    /* Fanned 4-card decorative hero with generous clearance above diacritics */
+    .hero-fan {
+      position: relative;
+      height: 66px;
+      width: 156px;
+      margin: 0 auto 14px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at top, #1b3a2b, var(--bg-dark) 70%);
+      animation: fanBob 4.2s ease-in-out infinite;
     }
-
-    .lobby-card {
-      width: 100%;
-      max-width: 340px;
-      background: rgba(22, 28, 36, 0.92);
-      border: 1px solid rgba(245, 196, 81, 0.3);
-      border-radius: 20px;
-      padding: 28px 22px;
-      text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    @keyframes fanBob {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-3px); }
     }
+    .hero-card {
+      position: absolute;
+      width: 27px;
+      height: 60px;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 1.5px;
+      font-family: var(--font-hanzi);
+      font-weight: 900;
+      border: 1px solid rgba(255, 230, 153, 0.65);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6);
+      transform-origin: bottom center;
+    }
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 3px;
+      border: 0.75px solid currentColor;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .hero-card .hc-h { font-size: 0.92rem; line-height: 1; }
+    .hero-card .hc-d { font-size: 0.38rem; opacity: 0.75; }
+    .hero-card .hc-s { font-family: var(--font-ui); font-size: 0.34rem; font-weight: 800; letter-spacing: 0.1px; text-transform: uppercase; opacity: 0.92; }
+    .hero-card.hc-1 { transform: rotate(-22deg) translateX(-25px) translateY(4px); z-index: 1; }
+    .hero-card.hc-2 { transform: rotate(-8deg)  translateX(-9px)  translateY(0px); z-index: 2; }
+    .hero-card.hc-3 { transform: rotate(8deg)   translateX(9px)   translateY(0px); z-index: 3; }
+    .hero-card.hc-4 { transform: rotate(22deg)  translateX(25px)  translateY(4px); z-index: 4; }
 
     .lobby-card h1 {
+      font-family: var(--font-display);
       font-size: 2rem;
+      font-weight: 900;
+      line-height: 1.2;
       letter-spacing: 4px;
-      color: var(--gold);
+      background: linear-gradient(180deg, #fff3c4 0%, #f5c85b 48%, #b9821f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(245, 200, 91, 0.32));
+      margin-bottom: 2px;
     }
     .subtitle {
-      font-size: 0.85rem;
-      color: #9aa8b6;
-      margin-bottom: 22px;
+      font-size: 0.74rem;
+      color: #9bb2a5;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
     }
 
-    input {
+    /* Language pill bar */
+    #lang-bar {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(7, 11, 14, 0.7);
+      border: 1px solid rgba(245, 200, 91, 0.2);
+      margin-bottom: 10px;
+    }
+    .lang-btn {
+      border-radius: 999px !important;
+      padding: 4px 12px !important;
+      font-size: 0.7rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.8px;
+      background: transparent !important;
+      border: 1px solid transparent;
+      color: #aebbc4;
+      transition: all 0.2s ease;
+    }
+    .lang-btn.active-lang {
+      background: rgba(245, 200, 91, 0.16) !important;
+      color: var(--gold-bright) !important;
+      border-color: rgba(245, 200, 91, 0.65) !important;
+      box-shadow: 0 0 10px rgba(245, 200, 91, 0.2);
+    }
+
+    /* Scope text/tel inputs so checkboxes stay native and crisp */
+    input:not([type="checkbox"]) {
       width: 100%;
-      padding: 13px 14px;
+      padding: 10px 14px;
       border-radius: 12px;
-      border: 1px solid #2f3b4a;
-      background: #0f1419;
+      border: 1px solid rgba(245, 200, 91, 0.22);
+      background: rgba(8, 12, 15, 0.85);
       color: #fff;
-      font-size: 1rem;
-      margin-bottom: 12px;
+      font-family: var(--font-ui);
+      font-size: 0.94rem;
+      font-weight: 600;
+      margin-bottom: 9px;
       text-align: center;
       outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input:focus {
+    input:not([type="checkbox"])::placeholder {
+      color: #6b7d85;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+    input:not([type="checkbox"]):focus {
       border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 200, 91, 0.16);
+    }
+
+    #house-rules {
+      background: rgba(8, 12, 15, 0.72);
+      border: 1px solid rgba(245, 200, 91, 0.18);
+      border-radius: 13px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      text-align: left;
+      font-size: 0.78rem;
+    }
+    #house-rules .rule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    #house-rules .rule-check {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #d1ddd6;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    #house-rules input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      box-shadow: none;
+      flex-shrink: 0;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    #start-points-input {
+      width: 78px;
+      margin: 0;
+      padding: 5px 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--gold-bright);
     }
 
     .btn {
+      position: relative;
+      overflow: hidden;
       border: none;
       border-radius: 12px;
-      padding: 13px 16px;
-      font-size: 1rem;
-      font-weight: 600;
+      padding: 11px 16px;
+      font-family: var(--font-ui);
+      font-size: 0.94rem;
+      font-weight: 700;
       cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
     }
     .btn:disabled {
       opacity: 0.4;
@@ -107,83 +390,148 @@
     }
     .btn.primary {
       width: 100%;
-      background: var(--gold);
-      color: #1a1405;
+      background: linear-gradient(135deg, #ffe28a 0%, #f5c451 45%, #cf9526 100%);
+      color: #1c1303;
+      box-shadow: 0 7px 20px rgba(245, 196, 81, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+    .btn.primary::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-22deg);
+      animation: btnSheen 3.8s ease-in-out infinite;
+    }
+    @keyframes btnSheen {
+      0%, 70% { left: -120%; }
+      100%    { left: 160%; }
     }
     .btn.bot {
       width: 100%;
-      background: #2c4a6e;
-      color: #fff;
-      margin-top: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(135deg, #21405c 0%, #152b40 100%);
+      color: #eef5fb;
+      margin-top: 7px;
+      border: 1px solid rgba(154, 196, 232, 0.25);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
     }
     .btn.secondary {
-      background: #2b7a51;
+      background: linear-gradient(135deg, #2e8b5c 0%, #1d613e 100%);
       color: #fff;
       white-space: nowrap;
+      border: 1px solid rgba(167, 243, 208, 0.22);
     }
     .btn.an-btn {
-      background: #e67e22;
+      background: linear-gradient(135deg, #f39c12 0%, #d35400 100%);
       color: #fff;
+      box-shadow: 0 0 10px rgba(230, 126, 34, 0.45);
     }
     .btn.toi-btn {
-      background: #f5c451;
-      color: #1a1405;
-      box-shadow: 0 0 10px rgba(245, 196, 81, 0.85);
-      animation: pulse 1s infinite alternate;
+      background: linear-gradient(135deg, #fff0a8 0%, #f5c451 55%, #d4961a 100%);
+      color: #1a1203;
+      font-weight: 800;
+      box-shadow: 0 0 14px rgba(245, 196, 81, 0.9);
+      animation: pulse 0.95s infinite alternate;
     }
     @keyframes pulse {
       from { transform: scale(1); }
-      to { transform: scale(1.06); }
+      to   { transform: scale(1.07); }
     }
     .btn.danger {
-      background: #d94343;
+      background: linear-gradient(135deg, #e74c3c 0%, #b82929 100%);
       color: #fff;
     }
     .btn.ghost {
-      background: #26303c;
+      background: #202933;
       color: #cfd8e3;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .btn.small {
       width: auto;
       padding: 7px 11px;
       font-size: 0.78rem;
-      border-radius: 8px;
+      border-radius: 9px;
       white-space: nowrap;
+    }
+    .btn.small.primary::after {
+      display: none;
     }
 
     .divider {
-      margin: 16px 0;
-      color: #6c7a89;
-      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0 10px;
+      color: #7c9186;
+      font-size: 0.73rem;
+    }
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(245, 200, 91, 0.25), transparent);
     }
     .join-row {
       display: flex;
+      align-items: stretch;
       gap: 8px;
     }
     .join-row input {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: auto;
       margin-bottom: 0;
-      letter-spacing: 4px;
-      font-weight: 700;
+      letter-spacing: 5px;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+    .join-row input::placeholder {
+      letter-spacing: 0.3px;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+    .join-row .btn {
+      flex: 0 0 auto;
+      width: auto;
+      padding: 10px 18px;
     }
     .error-msg {
-      color: #ff6b6b;
-      font-size: 0.82rem;
-      min-height: 18px;
-      margin-top: 10px;
+      color: #ff7b7b;
+      font-size: 0.76rem;
+      min-height: 15px;
+      margin-top: 6px;
     }
     .info-msg {
       color: #7ee787;
-      font-size: 0.78rem;
-      margin-top: 6px;
+      font-size: 0.74rem;
+      min-height: 12px;
+      margin-top: 2px;
     }
 
-    /* --- SPIL-LAYOUT (BORD ØVERST / KORT NEDERST) --- */
+    @media (max-height: 700px) {
+      .lobby-card { padding: 14px 16px 12px; }
+      .hero-fan { height: 54px; margin-bottom: 10px; }
+      .hero-card { width: 24px; height: 50px; }
+      .lobby-card h1 { font-size: 1.7rem; }
+      .subtitle { margin-bottom: 8px; }
+      #lang-bar { margin-bottom: 8px; }
+      input:not([type="checkbox"]) { padding: 9px 12px; margin-bottom: 7px; }
+      #house-rules { padding: 7px 10px; margin-bottom: 8px; }
+      .btn { padding: 10px 14px; font-size: 0.9rem; }
+      .divider { margin: 9px 0 8px; }
+    }
+
+    /* =========================================
+       SPIL-LAYOUT (BORD ØVERST / KORT NEDERST)
+       ========================================= */
     #game-screen {
       flex-direction: column;
       padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
-      background: #0b0f13;
+      background: #080c0f;
     }
 
     #board-zone {
@@ -198,21 +546,26 @@
     .poker-table {
       position: relative;
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
       height: 100%;
-      background: radial-gradient(circle at center, var(--felt-light) 0%, var(--felt-dark) 85%);
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255, 232, 163, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at center, var(--felt-light) 0%, var(--felt-mid) 52%, var(--felt-dark) 92%);
       border: 9px solid var(--wood);
       outline: 2px solid var(--wood-dark);
-      border-radius: 26px;
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65), 0 8px 20px rgba(0, 0, 0, 0.5);
+      border-radius: 28px;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 214, 153, 0.16),
+        inset 0 0 34px rgba(0, 0, 0, 0.72),
+        0 10px 24px rgba(0, 0, 0, 0.6);
     }
 
     .poker-table::before {
       content: "";
       position: absolute;
-      inset: 8px;
-      border: 1px solid rgba(245, 196, 81, 0.22);
-      border-radius: 16px;
+      inset: 9px;
+      border: 1px solid rgba(245, 200, 91, 0.24);
+      border-radius: 18px;
       pointer-events: none;
     }
 
@@ -229,48 +582,54 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: rgba(15, 20, 25, 0.85);
+      background: radial-gradient(circle at 30% 30%, #263342, #0f161d);
       border: 2px solid #556370;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 700;
-      font-size: 0.9rem;
+      font-weight: 800;
+      font-size: 0.88rem;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
       transition: box-shadow 0.2s, border-color 0.2s;
     }
     .seat.occupied .avatar {
-      border-color: #9aa8b6;
-      background: #1d2733;
+      border-color: #a8b7c4;
     }
     .seat.active-turn .avatar {
-      border-color: var(--gold);
-      box-shadow: 0 0 14px rgba(245, 196, 81, 0.95);
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 16px rgba(245, 200, 91, 0.95);
+    }
+    .seat.disconnected .avatar {
+      opacity: 0.55;
+      border-style: dashed;
     }
     .seat-name {
-      background: rgba(0, 0, 0, 0.65);
-      padding: 1px 7px;
+      background: rgba(7, 11, 14, 0.76);
+      padding: 2px 8px;
       border-radius: 10px;
-      font-size: 0.68rem;
-      max-width: 82px;
+      font-size: 0.67rem;
+      font-weight: 600;
+      max-width: 96px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      border: 1.5px solid transparent;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
     .seat-bottom.active-turn .seat-name {
       border-color: var(--gold);
-      box-shadow: 0 0 10px rgba(245, 196, 81, 0.8);
-      color: var(--gold);
-      font-weight: 700;
+      box-shadow: 0 0 12px rgba(245, 200, 91, 0.75);
+      color: var(--gold-bright);
+      font-weight: 800;
     }
     .seat-count {
       font-size: 0.62rem;
       color: var(--gold);
-      font-weight: 600;
+      font-weight: 700;
       min-height: 12px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
 
-    .seat-top    { top: 6px; left: 50%; transform: translateX(-50%); }
+    .seat-top    { top: 7px; left: 50%; transform: translateX(-50%); }
     .seat-left   { left: 6px; top: 50%; transform: translateY(-50%); }
     .seat-right  { right: 6px; top: 50%; transform: translateY(-50%); }
     .seat-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -281,34 +640,37 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 3px;
-      max-width: 170px;
+      max-width: 175px;
       margin-top: 1px;
     }
     .seat-left .exposed-area,
     .seat-right .exposed-area {
-      max-width: 68px;
+      max-width: 72px;
     }
     .seat-bottom .exposed-area {
-      max-width: 280px;
+      max-width: 290px;
       margin-bottom: 2px;
     }
     .meld-group {
       display: flex;
-      background: rgba(0, 0, 0, 0.35);
-      border-radius: 4px;
-      padding: 1px;
-      border: 1px solid rgba(245, 196, 81, 0.35);
+      background: rgba(0, 0, 0, 0.42);
+      border-radius: 5px;
+      padding: 1.5px;
+      border: 1px solid rgba(245, 200, 91, 0.42);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
     }
     .mini-card {
-      width: 16px;
-      height: 24px;
+      width: 17px;
+      height: 26px;
       border-radius: 3px;
-      font-size: 0.62rem;
-      font-weight: 800;
+      font-family: var(--font-hanzi);
+      font-size: 0.66rem;
+      font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(0, 0, 0, 0.45);
+      border: 0.75px solid rgba(0, 0, 0, 0.5);
+      box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.25);
       margin-left: -2px;
     }
     .mini-card:first-child { margin-left: 0; }
@@ -320,78 +682,115 @@
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
-      gap: 14px;
+      gap: 16px;
       align-items: center;
       z-index: 3;
     }
     .deck-pile, .open-pile {
-      width: 46px;
-      height: 94px;
+      width: 50px;
+      height: 108px;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
       text-align: center;
+      position: relative;
     }
     .deck-pile {
-      background: #233140;
-      border: 2px solid #7f8c8d;
-      color: #cfd8e3;
+      background:
+        repeating-linear-gradient(45deg, rgba(245, 200, 91, 0.14) 0 2px, transparent 2px 7px),
+        repeating-linear-gradient(-45deg, rgba(245, 200, 91, 0.14) 0 2px, transparent 2px 7px),
+        linear-gradient(160deg, #273c54 0%, #13202e 100%);
+      border: 1.5px solid #8fa3b5;
+      color: #e4edf5;
       cursor: default;
-      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow:
+        inset 0 0 0 3px rgba(245, 200, 91, 0.22),
+        -2px 2px 0 #101a24,
+        -4px 4px 0 #091017,
+        0 8px 16px rgba(0, 0, 0, 0.6);
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .deck-pile small {
+      margin-top: 2px;
+      font-size: 0.72rem;
+      color: var(--gold-bright);
     }
     .deck-pile.can-draw {
-      border-color: var(--gold);
-      color: var(--gold);
-      box-shadow: 0 0 16px rgba(245, 196, 81, 0.85);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      box-shadow:
+        inset 0 0 0 3px rgba(245, 200, 91, 0.5),
+        -2px 2px 0 #101a24,
+        -4px 4px 0 #091017,
+        0 0 20px rgba(245, 200, 91, 0.9);
       cursor: pointer;
     }
     .deck-pile.can-draw:active {
       transform: scale(0.95);
     }
     .open-pile {
-      border: 2px dashed rgba(255, 255, 255, 0.3);
-      color: rgba(255, 255, 255, 0.48);
-      position: relative;
+      border: 1.5px dashed rgba(245, 200, 91, 0.32);
+      background: rgba(0, 0, 0, 0.14);
+      color: rgba(245, 200, 91, 0.48);
     }
     .open-pile.has-card {
-      border-style: solid;
-      border-color: var(--gold);
-      box-shadow: 0 0 14px rgba(245, 196, 81, 0.65);
+      border: none;
+      background: transparent;
+      box-shadow: 0 0 22px rgba(245, 200, 91, 0.65);
     }
     .open-pile .ts-card {
       width: 100%;
       height: 100%;
       margin: 0;
       cursor: default;
+      animation: cardPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .open-pile .ts-card .hanzi {
+      font-size: 1.48rem;
+    }
+    .open-pile .ts-card .label {
+      font-size: 0.58rem;
+    }
+    .open-pile .ts-card .hanzi-mini {
+      display: block;
+    }
+    @keyframes cardPopIn {
+      from { opacity: 0; transform: scale(0.84) translateY(-6px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
     }
     .open-badge {
       position: absolute;
-      top: -15px;
+      top: -17px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.78);
-      color: var(--gold);
-      font-size: 0.56rem;
-      padding: 1px 5px;
+      background: rgba(9, 13, 16, 0.88);
+      border: 1px solid rgba(245, 200, 91, 0.45);
+      color: var(--gold-bright);
+      font-size: 0.54rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 1px 6px;
       border-radius: 6px;
       white-space: nowrap;
+      z-index: 5;
     }
 
     .last-action-banner {
       position: absolute;
-      top: 72%;
+      top: 73%;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.65);
-      padding: 2px 9px;
+      background: rgba(7, 11, 14, 0.78);
+      border: 1px solid rgba(245, 200, 91, 0.22);
+      padding: 2px 10px;
       border-radius: 10px;
       font-size: 0.66rem;
-      color: #e2e8f0;
+      color: #e6eef2;
       white-space: nowrap;
       max-width: 90%;
       overflow: hidden;
@@ -408,18 +807,20 @@
       justify-content: space-between;
       gap: 6px;
       padding: 6px 8px;
-      background: #121820;
-      border-top: 1px solid #242f3d;
-      border-bottom: 1px solid #242f3d;
+      background: linear-gradient(180deg, #131a21 0%, #0d1217 100%);
+      border-top: 1px solid rgba(245, 200, 91, 0.18);
+      border-bottom: 1px solid rgba(245, 200, 91, 0.14);
       font-size: 0.76rem;
     }
     .room-badge strong {
-      color: var(--gold);
-      letter-spacing: 1px;
+      color: var(--gold-bright);
+      letter-spacing: 1.5px;
+      font-weight: 800;
     }
     #status-text {
-      color: #aebbc9;
+      color: #b7c6d1;
       font-size: 0.72rem;
+      font-weight: 600;
       text-align: center;
       flex: 1;
       overflow: hidden;
@@ -435,19 +836,21 @@
     /* --- NEDERSTE ~38%: KORTBAKKE --- */
     #hand-zone {
       flex: 0 0 38%;
-      background: var(--tray-bg);
-      border-top-left-radius: 18px;
-      border-top-right-radius: 18px;
-      padding: 10px 6px 12px 6px;
+      background: radial-gradient(ellipse at top, #18212b 0%, var(--tray-bg) 70%);
+      border-top: 1.5px solid rgba(245, 200, 91, 0.26);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding: 10px 4px 12px 4px;
       display: flex;
       flex-direction: column;
       justify-content: space-evenly;
       align-items: center;
       overflow: hidden;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5);
     }
 
     .hand-placeholder {
-      color: #6c7a89;
+      color: #70828f;
       font-size: 0.85rem;
     }
 
@@ -456,74 +859,222 @@
       justify-content: center;
       align-items: center;
       width: 100%;
+      padding: 0 2px;
     }
 
-    /* De smalle Tứ sắc-kort */
+    /* =========================================
+       TỨ SẮC KORT – TRADITIONEL LUKSUS-STIL
+       ========================================= */
     .ts-card {
       width: var(--card-w);
       height: var(--card-h);
       border-radius: 6px;
-      margin-left: -3px;
-      border: 1.5px solid rgba(0, 0, 0, 0.45);
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      margin-left: -2px;
+      border: 1px solid rgba(18, 12, 6, 0.65);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.52),
+        0 1px 0 rgba(255, 255, 255, 0.42) inset,
+        0 -1px 2px rgba(0, 0, 0, 0.22) inset;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 2.5px;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+      flex-shrink: 1;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .ts-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(0, 0, 0, 0.12) 100%);
+      pointer-events: none;
+    }
+    .ts-card .card-inner {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      border-radius: 3.5px;
+      border: 1px solid var(--card-frame, rgba(255, 255, 255, 0.38));
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       padding: 4px 1px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-      flex-shrink: 1;
-      position: relative;
     }
+
     .ts-card:first-child {
       margin-left: 0;
     }
     .ts-card.group-gap {
-      margin-left: 7px;
+      margin-left: 6px;
     }
     .ts-card.selected {
-      transform: translateY(-14px);
-      border-color: var(--gold);
-      box-shadow: 0 0 12px rgba(245, 196, 81, 0.9);
+      transform: translateY(-16px) scale(1.06);
+      border-color: var(--gold-bright);
+      box-shadow:
+        0 12px 22px rgba(0, 0, 0, 0.65),
+        0 0 16px rgba(245, 200, 91, 0.95);
       z-index: 10;
     }
     .ts-card.locked {
-      border-color: var(--gold);
-      box-shadow: inset 0 0 0 1px rgba(245, 196, 81, 0.7);
+      border-color: rgba(245, 200, 91, 0.85);
       cursor: not-allowed;
-      opacity: 0.92;
+    }
+    .ts-card.is-general .card-inner {
+      border: 1.5px solid var(--gold-bright);
+      box-shadow: inset 0 0 8px rgba(245, 200, 91, 0.28);
+    }
+    /* High-contrast bronze frame for yellow Tướng */
+    .ts-card.c-Y.is-general .card-inner {
+      border: 1.5px solid #6b3f04;
+      box-shadow: inset 0 0 6px rgba(107, 63, 4, 0.28);
+    }
+    .ts-card.c-Y.locked {
+      border-color: #6b3f04;
     }
     .lock-icon {
       position: absolute;
       top: 1px;
       right: 1px;
-      font-size: 0.52rem;
+      z-index: 3;
+      font-size: 0.42rem;
       line-height: 1;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 3px;
+      padding: 1px;
     }
 
     .ts-card .hanzi {
-      font-size: 1.05rem;
+      font-family: var(--font-hanzi);
+      font-size: clamp(1rem, 3.2vw, 1.38rem);
+      font-weight: 900;
+      line-height: 1.05;
+      text-shadow: 0 1px 1px var(--ink-shadow, rgba(0, 0, 0, 0.35));
+      margin-top: 1px;
+    }
+    .ts-card .ornament {
+      font-size: 0.4rem;
       line-height: 1;
+      opacity: 0.65;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 72%;
+    }
+    .ts-card .ornament::before,
+    .ts-card .ornament::after {
+      content: "";
+      flex: 1;
+      height: 0.75px;
+      background: currentColor;
+      opacity: 0.45;
+      margin: 0 2px;
     }
     .ts-card .label {
-      font-size: 0.5rem;
+      font-family: var(--font-ui);
+      font-size: clamp(0.42rem, 1.2vw, 0.56rem);
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: -0.3px;
+      letter-spacing: -0.25px;
+      line-height: 1;
+      opacity: 0.94;
+      white-space: nowrap;
+    }
+    .ts-card .hanzi-mini {
+      display: none;
+      font-family: var(--font-hanzi);
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1;
+      opacity: 0.55;
+      transform: rotate(180deg);
+    }
+
+    @media (max-width: 400px) {
+      #hand-zone { padding: 10px 2px 12px 2px; }
+      .ts-card { padding: 2px; margin-left: -1.5px; }
+      .ts-card.group-gap { margin-left: 4px; }
+      .ts-card .card-inner { padding: 3px 0.5px; }
+      .ts-card .label { letter-spacing: -0.35px; }
     }
 
     /* De 4 klassiske farver */
-    .c-R { background: #e03e36; color: #fff; }
-    .c-Y { background: #f2c94c; color: #1f1a06; }
-    .c-W { background: #f4f5f7; color: #1a1f26; }
-    .c-G { background: #27ae60; color: #fff; }
+    .c-R {
+      background: linear-gradient(175deg, #e53935 0%, #c62828 55%, #991b1b 100%);
+      color: #fff8eb;
+      --card-frame: rgba(255, 224, 163, 0.5);
+      --ink-shadow: rgba(65, 5, 5, 0.55);
+    }
+    .c-Y {
+      background: linear-gradient(175deg, #ffe074 0%, #f2be35 55%, #cf9212 100%);
+      color: #241602;
+      --card-frame: rgba(92, 56, 4, 0.38);
+      --ink-shadow: rgba(255, 245, 200, 0.55);
+    }
+    .c-W {
+      background: linear-gradient(175deg, #ffffff 0%, #f5f1e8 58%, #e2dacb 100%);
+      color: #16181d;
+      --card-frame: rgba(110, 95, 70, 0.38);
+      --ink-shadow: rgba(255, 255, 255, 0.85);
+    }
+    .c-G {
+      background: linear-gradient(175deg, #2ecc71 0%, #1f9650 55%, #116233 100%);
+      color: #f3fff7;
+      --card-frame: rgba(212, 255, 228, 0.45);
+      --ink-shadow: rgba(5, 42, 20, 0.55);
+    }
+
+    .seat-score {
+      font-size: 0.6rem;
+      color: #a7f3d0;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.52);
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(167, 243, 208, 0.14);
+    }
+    .seat-score:empty {
+      display: none;
+    }
+    .score-breakdown {
+      text-align: left;
+      background: #0c1116;
+      border: 1px solid rgba(245, 200, 91, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .score-row:last-child { border-bottom: none; }
+    .score-total {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
 
     /* Modal til valg af Ăn-kombination eller vinder */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(4, 7, 9, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -533,15 +1084,15 @@
     .modal-box {
       width: 100%;
       max-width: 340px;
-      background: #18212b;
+      background: linear-gradient(165deg, #19242c 0%, #0f161c 100%);
       border: 1.5px solid var(--gold);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 18px;
+      padding: 20px 18px;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7);
     }
     .modal-box h3 {
-      color: var(--gold);
+      color: var(--gold-bright);
       margin-bottom: 10px;
     }
     .modal-box p {
@@ -556,17 +1107,18 @@
       margin-bottom: 12px;
     }
     .option-btn {
-      background: #243242;
-      border: 1px solid rgba(245, 196, 81, 0.45);
+      background: #202e3d;
+      border: 1px solid rgba(245, 200, 91, 0.45);
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       color: #fff;
+      font-family: var(--font-ui);
       font-size: 0.85rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
     .option-btn:hover {
-      background: #2e4054;
+      background: #2a3d52;
     }
   </style>
 </head>
@@ -574,11 +1126,53 @@
 
   <!-- LOBBY -->
   <div id="lobby-screen" class="screen active">
+    <div class="lobby-bg-pattern"></div>
+    <div class="lobby-orb orb-1"></div>
+    <div class="lobby-orb orb-2"></div>
+    <div class="lobby-orb orb-3"></div>
+    <div class="lobby-sparks" aria-hidden="true">
+      <span class="spark"></span>
+      <span class="spark"></span>
+      <span class="spark"></span>
+      <span class="spark"></span>
+      <span class="spark"></span>
+      <span class="spark"></span>
+    </div>
+
     <div class="lobby-card">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+
+      <div class="hero-fan" aria-hidden="true">
+        <div class="hero-card hc-1 c-G"><span class="hc-h">卒</span><span class="hc-d">◆</span><span class="hc-s">Tốt</span></div>
+        <div class="hero-card hc-2 c-W"><span class="hc-h">車</span><span class="hc-d">◆</span><span class="hc-s">Xe</span></div>
+        <div class="hero-card hc-3 c-Y"><span class="hc-h">將</span><span class="hc-d">◆</span><span class="hc-s">Tướng</span></div>
+        <div class="hero-card hc-4 c-R"><span class="hc-h">將</span><span class="hc-d">◆</span><span class="hc-s">Tướng</span></div>
+      </div>
+
       <h1>TỨ SẮC</h1>
-      <p class="subtitle">Fire farver · PeerJS (uden Firebase) · v6</p>
+      <p class="subtitle">Fire farver · PeerJS · DA/VI/EN · v12</p>
+
+      <div id="lang-bar">
+        <button type="button" class="btn small ghost lang-btn" data-lang="da">DA</button>
+        <button type="button" class="btn small ghost lang-btn" data-lang="vi">VI</button>
+        <button type="button" class="btn small ghost lang-btn" data-lang="en">EN</button>
+      </div>
 
       <input id="player-name" type="text" placeholder="Dit navn" maxlength="12" autocomplete="off" />
+
+      <div id="house-rules">
+        <div class="rule-row">
+          <label for="start-points-input" id="lbl-start-pts" style="color:#d1ddd6;font-weight:600;">Startpoint (lệnh):</label>
+          <input id="start-points-input" type="tel" inputmode="numeric" value="100" maxlength="4" />
+        </div>
+        <label class="rule-check">
+          <input id="khap-rebate-check" type="checkbox" checked />
+          <span id="lbl-khap-rebate">Tabernes Khạp/Quàn giver fradrag</span>
+        </label>
+      </div>
 
       <button id="btn-create" class="btn primary">Opret rum (PeerJS)</button>
       <button id="btn-solo" class="btn bot">🤖 Spil mod computer (3 bots)</button>
@@ -606,6 +1200,7 @@
           <div class="avatar">?</div>
           <div class="seat-name">Ledig</div>
           <div class="seat-count"></div>
+          <div class="seat-score"></div>
           <div class="exposed-area" id="exposed-pos-2"></div>
         </div>
 
@@ -614,6 +1209,7 @@
           <div class="avatar">?</div>
           <div class="seat-name">Ledig</div>
           <div class="seat-count"></div>
+          <div class="seat-score"></div>
           <div class="exposed-area" id="exposed-pos-1"></div>
         </div>
 
@@ -622,6 +1218,7 @@
           <div class="avatar">?</div>
           <div class="seat-name">Ledig</div>
           <div class="seat-count"></div>
+          <div class="seat-score"></div>
           <div class="exposed-area" id="exposed-pos-3"></div>
         </div>
 
@@ -642,6 +1239,7 @@
         <div class="seat seat-bottom" id="seat-pos-0">
           <div class="exposed-area" id="exposed-pos-0"></div>
           <div class="seat-name">Dig</div>
+          <div class="seat-score"></div>
         </div>
       </div>
     </section>
@@ -673,7 +1271,7 @@
   <!-- MODAL TIL VALG AF Ăn-KOMBINATION -->
   <div id="claim-modal" class="modal-overlay hidden">
     <div class="modal-box">
-      <h3>Vælg dit stik (Ăn)</h3>
+      <h3 id="claim-modal-title">Vælg dit stik (Ăn)</h3>
       <p id="claim-modal-desc"></p>
       <div class="option-list" id="claim-options"></div>
       <button id="btn-modal-cancel" class="btn ghost small">Annuller</button>
@@ -685,16 +1283,366 @@
     <div class="modal-box">
       <h3 id="winner-title">🏆 Tới!</h3>
       <p id="winner-desc"></p>
+      <div id="score-breakdown" class="score-breakdown hidden"></div>
       <button id="btn-winner-new" class="btn primary">Nyt spil</button>
+      <button id="btn-reset-scores" class="btn ghost small" style="margin-top:8px;">Nulstil point</button>
       <button id="btn-winner-close" class="btn ghost small" style="margin-top:8px;">Luk</button>
     </div>
   </div>
 
   <script>
+    // --- SPROG (DA / VI / EN) ---
+    const I18N = {
+      da: {
+        subtitle: "Fire farver · PeerJS · DA/VI/EN · v12",
+        namePh: "Dit navn",
+        defaultYou: "Dig",
+        create: "Opret rum (PeerJS)",
+        solo: "🤖 Spil mod computer (3 bots)",
+        joinDivider: "eller deltag med 3-cifret kode",
+        codePh: "Kode (3 tal)",
+        join: "Deltag",
+        startPts: "Startpoint (lệnh):",
+        khapRebate: "Tabernes Khạp/Quàn giver fradrag",
+        waiting: "Venter",
+        ready: "Klar til spil!",
+        yourFlip: "Din tur: Vend fra Nọc",
+        yourDiscard: "Din tur: Smid 1 kort",
+        claiming: "Tjekker stik (Ăn / Tới)...",
+        start: "Start",
+        newGame: "Nyt spil",
+        resetScores: "Nulstil point",
+        close: "Luk",
+        passBtn: "Spring",
+        drawBtn: "Vend",
+        discardBtn: "Smid",
+        cancelBtn: "Annuller",
+        claimModalTitle: "Vælg dit stik (Ăn)",
+        youSuffix: "(Dig)",
+        freeSeat: "Ledig",
+        offlineTag: "(Offline)",
+        cardsUnit: "kort",
+        flippedBadge: "VENDT",
+        discardedBadge: "SMIDT",
+        boardLabel: "BORD",
+        handPlaceholder: "Tryk Start for at give kort...",
+        winnerTitle: (name) => `🏆 ${name} vandt!`,
+        wonStatus: (name) => `${name} vandt!`,
+        winnerSummary: (winPts, lossPts, reb) =>
+          `Vinderen får +${winPts} lệnh. Tabere betaler${reb ? " (med Khạp/Quàn-fradrag)" : ""}.`,
+        perLoser: "Pr. modstander (før fradrag)",
+        rebateLine: (cnt) => `Fradrag (Khạp/Quàn ×${cnt})`,
+        netLoss: "Netto tab",
+        drawEmpty: "Nọc er tom – uafgjort!",
+        gameOver: "Spillet er slut",
+        noWinnerDesc: "Alle kort er gået op i gyldige sæt (Tới).",
+        otherTurn: (name) => `${name}'s tur`,
+        claimDesc: (card) => `Kort på bordet: ${card}`,
+        flippedMsg: (name, card) => `${name} vendte ${card}`,
+        discardedMsg: (name, card) => `${name} smed ${card}`,
+        claimedMsg: (name, label) => `${name} tog ${label}`,
+        wonMsg: (name, pts) => `🏆 ${name} vandt (+${pts} lệnh)!`,
+        startMsg: (name) => `${name} starter (21 kort)`,
+        leftMsg: (name) => `${name} forlod rummet`,
+        rejoinedMsg: (name) => `${name} er tilbage`,
+        errNoName: "Indtast venligst dit navn.",
+        errBadCode: "Koden skal være præcis 3 tal.",
+        errGameRunning: "Spillet er i gang.",
+        errRoomFull: "Bordet er fyldt (4/4).",
+        errCodeTaken: "Koden var optaget – prøv at trykke Opret igen.",
+        errPeer: (type) => `PeerJS-fejl: ${type}`,
+        errRoomNotFound: (code, type) => `Kunne ikke finde rum ${code} (${type})`,
+        infoCreating: "Opretter rum...",
+        infoConnecting: (code) => `Forbinder til rum ${code}...`,
+        alertHostLost: "Forbindelsen til værten blev afbrudt.",
+        scoreBase: "Basis (Tới)",
+        scoreKhap: (card) => `Khạp (3× ${card})`,
+        scoreQuan: (card) => `Quàn (4× ${card})`,
+        scoreQuanBoard: (label) => `Quàn på bord (${label})`,
+        scoreTripleBoard: (label) => `3× ${label}`,
+        scoreTuong: (cnt) => `${cnt}× Tướng`,
+        scoreTot4: "4 Tốt (4 farver)",
+        claimQuan: (card) => `Quàn (4× ${card})`,
+        claimPair3: (card) => `3× ${card}`,
+        claimPair2: (card) => `2× ${card}`,
+        claimSeq1: (col) => `Tướng–Sĩ–Tượng (${col})`,
+        claimSeq2: (col) => `Xe–Pháo–Mã (${col})`,
+        claimTot4: (cols) => `4 Tốt (${cols})`,
+        claimTot3: (cols) => `3 Tốt (${cols})`,
+        colors: { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" }
+      },
+      vi: {
+        subtitle: "Tứ Sắc · PeerJS · DA/VI/EN · v12",
+        namePh: "Tên của bạn",
+        defaultYou: "Bạn",
+        create: "Tạo phòng (PeerJS)",
+        solo: "🤖 Chơi với máy (3 bot)",
+        joinDivider: "hoặc vào phòng bằng mã 3 số",
+        codePh: "Mã (3 số)",
+        join: "Vào",
+        startPts: "Điểm khởi đầu (lệnh):",
+        khapRebate: "Khạp/Quàn của người thua được trừ",
+        waiting: "Đang chờ",
+        ready: "Sẵn sàng!",
+        yourFlip: "Lượt bạn: Bốc/lật từ Nọc",
+        yourDiscard: "Lượt bạn: Đánh 1 lá",
+        claiming: "Đang xét Ăn / Tới...",
+        start: "Bắt đầu",
+        newGame: "Ván mới",
+        resetScores: "Đặt lại điểm",
+        close: "Đóng",
+        passBtn: "Bỏ qua",
+        drawBtn: "Lật",
+        discardBtn: "Đánh",
+        cancelBtn: "Hủy",
+        claimModalTitle: "Chọn bộ để Ăn",
+        youSuffix: "(Bạn)",
+        freeSeat: "Trống",
+        offlineTag: "(Mất mạng)",
+        cardsUnit: "lá",
+        flippedBadge: "LẬT",
+        discardedBadge: "ĐÁNH",
+        boardLabel: "BÀN",
+        handPlaceholder: "Bấm Bắt đầu để chia bài...",
+        winnerTitle: (name) => `🏆 ${name} Tới!`,
+        wonStatus: (name) => `${name} Tới!`,
+        winnerSummary: (winPts, lossPts, reb) =>
+          `Người thắng nhận +${winPts} lệnh${reb ? " (đã trừ Khạp/Quàn người thua)" : ""}.`,
+        perLoser: "Mỗi nhà (trước khi trừ)",
+        rebateLine: (cnt) => `Trừ Khạp/Quàn (×${cnt})`,
+        netLoss: "Trừ thực tế",
+        drawEmpty: "Hết Nọc – hòa!",
+        gameOver: "Kết thúc ván",
+        noWinnerDesc: "Tất cả lá bài đã xếp thành bộ hợp lệ (Tới).",
+        otherTurn: (name) => `Lượt của ${name}`,
+        claimDesc: (card) => `Bài trên bàn: ${card}`,
+        flippedMsg: (name, card) => `${name} lật ${card}`,
+        discardedMsg: (name, card) => `${name} đánh ${card}`,
+        claimedMsg: (name, label) => `${name} ăn ${label}`,
+        wonMsg: (name, pts) => `🏆 ${name} Tới (+${pts} lệnh)!`,
+        startMsg: (name) => `${name} chia trước (21 lá)`,
+        leftMsg: (name) => `${name} đã rời phòng`,
+        rejoinedMsg: (name) => `${name} đã quay lại`,
+        errNoName: "Vui lòng nhập tên của bạn.",
+        errBadCode: "Mã phòng phải gồm đúng 3 chữ số.",
+        errGameRunning: "Ván chơi đang diễn ra.",
+        errRoomFull: "Bàn đã đầy (4/4).",
+        errCodeTaken: "Mã phòng đang bận – hãy thử tạo lại.",
+        errPeer: (type) => `Lỗi PeerJS: ${type}`,
+        errRoomNotFound: (code, type) => `Không tìm thấy phòng ${code} (${type})`,
+        infoCreating: "Đang tạo phòng...",
+        infoConnecting: (code) => `Đang kết nối phòng ${code}...`,
+        alertHostLost: "Mất kết nối với chủ phòng.",
+        scoreBase: "Cơ bản (Tới)",
+        scoreKhap: (card) => `Khạp (3× ${card})`,
+        scoreQuan: (card) => `Quàn (4× ${card})`,
+        scoreQuanBoard: (label) => `Quàn trên bàn (${label})`,
+        scoreTripleBoard: (label) => `Bộ 3 trên bàn (${label})`,
+        scoreTuong: (cnt) => `${cnt}× Tướng`,
+        scoreTot4: "4 Tốt (4 màu)",
+        claimQuan: (card) => `Quàn (4× ${card})`,
+        claimPair3: (card) => `Bộ 3 (${card})`,
+        claimPair2: (card) => `Đôi (${card})`,
+        claimSeq1: (col) => `Tướng–Sĩ–Tượng (${col})`,
+        claimSeq2: (col) => `Xe–Pháo–Mã (${col})`,
+        claimTot4: (cols) => `4 Tốt (${cols})`,
+        claimTot3: (cols) => `3 Tốt (${cols})`,
+        colors: { R: "Đỏ", Y: "Vàng", W: "Trắng", G: "Xanh" }
+      },
+      en: {
+        subtitle: "Four Colors · PeerJS · DA/VI/EN · v12",
+        namePh: "Your name",
+        defaultYou: "You",
+        create: "Create room (PeerJS)",
+        solo: "🤖 Play vs AI (3 bots)",
+        joinDivider: "or join with 3-digit code",
+        codePh: "Code (3 digits)",
+        join: "Join",
+        startPts: "Starting points (lệnh):",
+        khapRebate: "Losers' Khạp/Quàn rebate",
+        waiting: "Waiting",
+        ready: "Ready to play!",
+        yourFlip: "Your turn: Flip from deck",
+        yourDiscard: "Your turn: Discard 1 card",
+        claiming: "Checking claims (Ăn / Tới)...",
+        start: "Start",
+        newGame: "New game",
+        resetScores: "Reset points",
+        close: "Close",
+        passBtn: "Pass",
+        drawBtn: "Flip",
+        discardBtn: "Discard",
+        cancelBtn: "Cancel",
+        claimModalTitle: "Choose your meld (Ăn)",
+        youSuffix: "(You)",
+        freeSeat: "Open",
+        offlineTag: "(Offline)",
+        cardsUnit: "cards",
+        flippedBadge: "FLIPPED",
+        discardedBadge: "DISCARDED",
+        boardLabel: "BOARD",
+        handPlaceholder: "Press Start to deal cards...",
+        winnerTitle: (name) => `🏆 ${name} wins!`,
+        wonStatus: (name) => `${name} won!`,
+        winnerSummary: (winPts, lossPts, reb) =>
+          `Winner gets +${winPts} lệnh${reb ? " (with loser Khạp/Quàn rebates)" : ""}.`,
+        perLoser: "Per opponent (base)",
+        rebateLine: (cnt) => `Rebate (Khạp/Quàn ×${cnt})`,
+        netLoss: "Net loss",
+        drawEmpty: "Deck is empty – draw!",
+        gameOver: "Game over",
+        noWinnerDesc: "All cards formed valid sets (Tới).",
+        otherTurn: (name) => `${name}'s turn`,
+        claimDesc: (card) => `Card on table: ${card}`,
+        flippedMsg: (name, card) => `${name} flipped ${card}`,
+        discardedMsg: (name, card) => `${name} discarded ${card}`,
+        claimedMsg: (name, label) => `${name} claimed ${label}`,
+        wonMsg: (name, pts) => `🏆 ${name} won (+${pts} lệnh)!`,
+        startMsg: (name) => `${name} starts (21 cards)`,
+        leftMsg: (name) => `${name} left the room`,
+        rejoinedMsg: (name) => `${name} reconnected`,
+        errNoName: "Please enter your name.",
+        errBadCode: "Code must be exactly 3 digits.",
+        errGameRunning: "Game is already in progress.",
+        errRoomFull: "Table is full (4/4).",
+        errCodeTaken: "Code already in use – try Create again.",
+        errPeer: (type) => `PeerJS error: ${type}`,
+        errRoomNotFound: (code, type) => `Could not find room ${code} (${type})`,
+        infoCreating: "Creating room...",
+        infoConnecting: (code) => `Connecting to room ${code}...`,
+        alertHostLost: "Connection to the host was lost.",
+        scoreBase: "Base (Tới)",
+        scoreKhap: (card) => `Khạp (3× ${card})`,
+        scoreQuan: (card) => `Quàn (4× ${card})`,
+        scoreQuanBoard: (label) => `Table Quàn (${label})`,
+        scoreTripleBoard: (label) => `Table triple (${label})`,
+        scoreTuong: (cnt) => `${cnt}× Tướng`,
+        scoreTot4: "4 Tốt (4 colors)",
+        claimQuan: (card) => `Quàn (4× ${card})`,
+        claimPair3: (card) => `3× ${card}`,
+        claimPair2: (card) => `2× ${card}`,
+        claimSeq1: (col) => `Tướng–Sĩ–Tượng (${col})`,
+        claimSeq2: (col) => `Xe–Pháo–Mã (${col})`,
+        claimTot4: (cols) => `4 Tốt (${cols})`,
+        claimTot3: (cols) => `3 Tốt (${cols})`,
+        colors: { R: "Red", Y: "Yellow", W: "White", G: "Green" }
+      }
+    };
+
+    function sanitizeRules(rules) {
+      const sp = Number(rules && rules.startPoints);
+      return {
+        startPoints: Number.isFinite(sp) && sp >= 0 ? Math.floor(sp) : 100,
+        khapRebate: Boolean(rules ? rules.khapRebate : true)
+      };
+    }
+
+    let currentLang = localStorage.getItem("ts_lang") || "da";
+    function t(key, ...args) {
+      const dict = I18N[currentLang] || I18N.da;
+      const val = dict[key];
+      if (typeof val === "function") return val(...args);
+      if (val !== undefined) return val;
+      const fallback = I18N.da[key];
+      return typeof fallback === "function" ? fallback(...args) : (fallback || key);
+    }
+
+    function colorName(c) {
+      const dict = I18N[currentLang] || I18N.da;
+      return (dict.colors && dict.colors[c]) || I18N.da.colors[c] || c;
+    }
+
+    function formatClaimLabel(opt) {
+      if (!opt) return "";
+      switch (opt.type) {
+        case "toi":   return "🏆 Tới!";
+        case "quan":  return t("claimQuan", cardDisplay(opt.openCard || `${opt.key}_1`));
+        case "pair3": return t("claimPair3", cardDisplay(opt.openCard || `${opt.key}_1`));
+        case "pair2": return t("claimPair2", cardDisplay(opt.openCard || `${opt.key}_1`));
+        case "seq":   return opt.seqKind === 1 ? t("claimSeq1", colorName(opt.color)) : t("claimSeq2", colorName(opt.color));
+        case "tot4":  return t("claimTot4", (opt.colors || []).map(colorName).join("+"));
+        case "tot":   return t("claimTot3", (opt.colors || []).map(colorName).join("+"));
+        default:      return opt.label || "";
+      }
+    }
+
+    function formatScoreLine(line) {
+      if (!line) return "";
+      if (line.label && !line.key) return line.label;
+      const arg = line.cardId ? cardDisplay(line.cardId) : (line.arg ?? "");
+      return t(line.key, arg);
+    }
+
+    function formatLastAction(la) {
+      if (!la) return "";
+      if (typeof la === "string") return la;
+      const args = (la.args || []).map(a => {
+        if (a && typeof a === "object") {
+          if (a.cardId) return cardDisplay(a.cardId);
+          if (a.claimOpt) return formatClaimLabel(a.claimOpt);
+        }
+        return a;
+      });
+      return t(la.key, ...args);
+    }
+
+    function applyLanguage(lang) {
+      currentLang = I18N[lang] ? lang : "da";
+      localStorage.setItem("ts_lang", currentLang);
+      document.querySelectorAll(".lang-btn").forEach(b => {
+        b.classList.toggle("active-lang", b.dataset.lang === currentLang);
+      });
+      document.querySelector(".subtitle").textContent = t("subtitle");
+      nameInput.placeholder = t("namePh");
+      document.getElementById("btn-create").textContent = t("create");
+      document.getElementById("btn-solo").textContent = t("solo");
+      document.querySelector(".divider span").textContent = t("joinDivider");
+      codeInput.placeholder = t("codePh");
+      document.getElementById("btn-join").textContent = t("join");
+      document.getElementById("lbl-start-pts").textContent = t("startPts");
+      document.getElementById("lbl-khap-rebate").textContent = t("khapRebate");
+      btnStart.textContent = roomData && roomData.status === "finished" ? t("newGame") : t("start");
+      btnPass.textContent = t("passBtn");
+      btnDraw.textContent = t("drawBtn");
+      btnDiscard.textContent = t("discardBtn");
+      document.getElementById("btn-modal-cancel").textContent = t("cancelBtn");
+      document.getElementById("claim-modal-title").textContent = t("claimModalTitle");
+      document.getElementById("btn-winner-new").textContent = t("newGame");
+      document.getElementById("btn-reset-scores").textContent = t("resetScores");
+      document.getElementById("btn-winner-close").textContent = t("close");
+      handPlaceholder.textContent = t("handPlaceholder");
+      if (roomData) renderRoom();
+    }
+
+    function getStartPoints() {
+      const el = document.getElementById("start-points-input");
+      const n = parseInt(el ? el.value : "100", 10);
+      return Number.isFinite(n) && n >= 0 ? n : 100;
+    }
+
+    function hasKhapRebate() {
+      const el = document.getElementById("khap-rebate-check");
+      return el ? !!el.checked : true;
+    }
+
+    function countHandKhapQuanRebate(hand) {
+      const counts = {};
+      for (const id of (hand || [])) {
+        const k = parseCard(id).key;
+        counts[k] = (counts[k] || 0) + 1;
+      }
+      let rebate = 0;
+      let groups = 0;
+      for (const cnt of Object.values(counts)) {
+        if (cnt === 3) { rebate += 3; groups++; }
+        else if (cnt >= 4) { rebate += 8; groups++; }
+      }
+      return { rebate, groups };
+    }
+
     // --- KORT & REGLER ---
     const COLORS = ["R", "Y", "W", "G"];
     const COLOR_ORDER = { R: 0, Y: 1, W: 2, G: 3 };
-    const COLOR_NAMES = { R: "Rød", Y: "Gul", W: "Hvid", G: "Grøn" };
     // rank: 0=Tướng, 1=Sĩ, 2=Tượng, 3=Xe, 4=Pháo, 5=Mã, 6=Tốt
     const RANKS = [
       { hanzi: "將", label: "Tướng" },
@@ -730,7 +1678,7 @@
 
     function cardDisplay(cardId) {
       const c = parseCard(cardId);
-      return `${c.label} (${COLOR_NAMES[c.color]})`;
+      return `${c.label} (${colorName(c.color)})`;
     }
 
     // Alle ikke-Tốt først efter farve & rang, alle Tốt samlet til sidst efter farve
@@ -762,66 +1710,95 @@
       return locked;
     }
 
-    function canWin(hand) {
-      if (!hand || hand.length === 0) return true;
-      const counts = new Array(28).fill(0);
-      for (const id of hand) {
-        const c = parseCard(id);
-        counts[COLOR_ORDER[c.color] * 7 + c.rank]++;
-      }
-      return solveCounts(counts);
-    }
-
-    function solveCounts(counts) {
+    // Finder bedste gyldige Tứ Sắc-opdeling (med memoization), så både canWin() og calculateScore() bruger ægte sæt
+    function solveBestMelds(counts, memo, wonBucket) {
       let idx = -1;
       for (let i = 0; i < 28; i++) {
         if (counts[i] > 0) { idx = i; break; }
       }
-      if (idx === -1) return true;
+      if (idx === -1) return { score: 0, melds: [] };
+
+      const key = counts.join(",");
+      if (memo.has(key)) return memo.get(key);
 
       const colorIdx = Math.floor(idx / 7);
       const rank = idx % 7;
       const c = counts[idx];
+      let best = null;
 
-      if (rank === 0) {
-        for (let take = 1; take <= c; take++) {
-          counts[idx] -= take;
-          if (solveCounts(counts)) { counts[idx] += take; return true; }
-          counts[idx] += take;
+      function tryCandidate(pts, meld, applyFn, undoFn) {
+        applyFn();
+        const sub = solveBestMelds(counts, memo, wonBucket);
+        undoFn();
+        if (sub !== null) {
+          const total = pts + sub.score;
+          if (!best || total > best.score) {
+            best = { score: total, melds: [meld, ...sub.melds] };
+          }
         }
       }
-      if (c >= 2) {
-        counts[idx] -= 2;
-        if (solveCounts(counts)) { counts[idx] += 2; return true; }
-        counts[idx] += 2;
-      }
-      if (c >= 3) {
-        counts[idx] -= 3;
-        if (solveCounts(counts)) { counts[idx] += 3; return true; }
-        counts[idx] += 3;
-      }
-      if (c >= 4) {
-        counts[idx] -= 4;
-        if (solveCounts(counts)) { counts[idx] += 4; return true; }
-        counts[idx] += 4;
+
+      // Tướng (Quàn / Khạp først for pænere point-opgørelse, derefter par / alene)
+      if (rank === 0) {
+        if (c >= 4) {
+          tryCandidate(8, { kind: "quan", bucket: idx },
+            () => { counts[idx] -= 4; }, () => { counts[idx] += 4; });
+        }
+        if (c >= 3) {
+          const isFromOpen = idx === wonBucket;
+          tryCandidate(isFromOpen ? 1 : 3, { kind: isFromOpen ? "triple_open" : "khap", bucket: idx },
+            () => { counts[idx] -= 3; }, () => { counts[idx] += 3; });
+        }
+        if (c >= 2) {
+          tryCandidate(2, { kind: "tuong", count: 2, bucket: idx },
+            () => { counts[idx] -= 2; }, () => { counts[idx] += 2; });
+        }
+        if (c >= 1) {
+          tryCandidate(1, { kind: "tuong", count: 1, bucket: idx },
+            () => { counts[idx] -= 1; }, () => { counts[idx] += 1; });
+        }
+      } else {
+        // Par / Khạp (eller 3-ens fuldendt af bordkort) / Quàn
+        if (c >= 2) {
+          tryCandidate(0, { kind: "pair", bucket: idx },
+            () => { counts[idx] -= 2; }, () => { counts[idx] += 2; });
+        }
+        if (c >= 3) {
+          const isFromOpen = idx === wonBucket;
+          tryCandidate(isFromOpen ? 1 : 3, { kind: isFromOpen ? "triple_open" : "khap", bucket: idx },
+            () => { counts[idx] -= 3; }, () => { counts[idx] += 3; });
+        }
+        if (c >= 4) {
+          tryCandidate(8, { kind: "quan", bucket: idx },
+            () => { counts[idx] -= 4; }, () => { counts[idx] += 4; });
+        }
       }
 
+      // Stige: Tướng-Sĩ-Tượng (0-1-2) i samme farve
       const base = colorIdx * 7;
       if (rank === 0 && counts[base + 1] > 0 && counts[base + 2] > 0) {
-        counts[base + 0]--; counts[base + 1]--; counts[base + 2]--;
-        if (solveCounts(counts)) { counts[base + 0]++; counts[base + 1]++; counts[base + 2]++; return true; }
-        counts[base + 0]++; counts[base + 1]++; counts[base + 2]++;
-      }
-      if (rank === 3 && counts[base + 4] > 0 && counts[base + 5] > 0) {
-        counts[base + 3]--; counts[base + 4]--; counts[base + 5]--;
-        if (solveCounts(counts)) { counts[base + 3]++; counts[base + 4]++; counts[base + 5]++; return true; }
-        counts[base + 3]++; counts[base + 4]++; counts[base + 5]++;
+        tryCandidate(0, { kind: "seq", bucket: base },
+          () => { counts[base]--; counts[base + 1]--; counts[base + 2]--; },
+          () => { counts[base]++; counts[base + 1]++; counts[base + 2]++; });
       }
 
+      // Stige: Xe-Pháo-Mã (3-4-5) i samme farve
+      if (rank === 3 && counts[base + 4] > 0 && counts[base + 5] > 0) {
+        tryCandidate(0, { kind: "seq", bucket: base + 3 },
+          () => { counts[base + 3]--; counts[base + 4]--; counts[base + 5]--; },
+          () => { counts[base + 3]++; counts[base + 4]++; counts[base + 5]++; });
+      }
+
+      // Tốt: 3 eller 4 i forskellige farver
       if (rank === 6) {
         const avail = [];
         for (let ci = 0; ci < 4; ci++) {
           if (counts[ci * 7 + 6] > 0) avail.push(ci);
+        }
+        if (avail.length === 4) {
+          tryCandidate(2, { kind: "tot4" },
+            () => { counts[6]--; counts[13]--; counts[20]--; counts[27]--; },
+            () => { counts[6]++; counts[13]++; counts[20]++; counts[27]++; });
         }
         if (avail.length >= 3) {
           for (let a = 0; a < avail.length; a++) {
@@ -829,24 +1806,49 @@
               for (let d = b + 1; d < avail.length; d++) {
                 if (avail[a] === colorIdx || avail[b] === colorIdx || avail[d] === colorIdx) {
                   const i1 = avail[a] * 7 + 6, i2 = avail[b] * 7 + 6, i3 = avail[d] * 7 + 6;
-                  counts[i1]--; counts[i2]--; counts[i3]--;
-                  if (solveCounts(counts)) { counts[i1]++; counts[i2]++; counts[i3]++; return true; }
-                  counts[i1]++; counts[i2]++; counts[i3]++;
+                  tryCandidate(0, { kind: "tot3" },
+                    () => { counts[i1]--; counts[i2]--; counts[i3]--; },
+                    () => { counts[i1]++; counts[i2]++; counts[i3]++; });
                 }
               }
             }
           }
         }
-        if (avail.length === 4) {
-          counts[6]--; counts[13]--; counts[20]--; counts[27]--;
-          if (solveCounts(counts)) { counts[6]++; counts[13]++; counts[20]++; counts[27]++; return true; }
-          counts[6]++; counts[13]++; counts[20]++; counts[27]++;
-        }
       }
-      return false;
+
+      memo.set(key, best);
+      return best;
     }
 
-    function getClaimOptions(hand, openCardId, isNextInTurn, isSelfFlip) {
+    function findBestWinDecomposition(hand, wonCardId = null) {
+      if (!hand || hand.length === 0) return { score: 0, melds: [] };
+      const counts = new Array(28).fill(0);
+      for (const id of hand) {
+        const c = parseCard(id);
+        counts[COLOR_ORDER[c.color] * 7 + c.rank]++;
+      }
+      let wonBucket = -1;
+      if (wonCardId) {
+        const wc = parseCard(wonCardId);
+        wonBucket = COLOR_ORDER[wc.color] * 7 + wc.rank;
+      }
+      return solveBestMelds(counts, new Map(), wonBucket);
+    }
+
+    function canWin(hand) {
+      return findBestWinDecomposition(hand, null) !== null;
+    }
+
+    function bucketToCardId(bucket) {
+      const ci = Math.floor(bucket / 7);
+      const r = bucket % 7;
+      return `${COLORS[ci]}_${r}_1`;
+    }
+
+    function getClaimOptions(hand, openCardId, isNextInTurn, isSelfFlip, isSelfDiscard = false) {
+      // Man må aldrig Ăn eller Tới på sit eget smidte kort
+      if (isSelfDiscard) return [];
+
       const open = parseCard(openCardId);
       const locked = findLockedKeys(hand);
       const options = [];
@@ -858,31 +1860,34 @@
       }
       const sameCards = byKey[open.key] || [];
 
+      // Tới og Quàn må alle bryde ind på (prioritet 100 / 30)
       if (canWin([...hand, openCardId])) {
-        options.push({ type: "toi", label: "🏆 Tới! (Vind spillet)", cardsFromHand: [], priority: 100 });
+        options.push({ type: "toi", cardsFromHand: [], priority: 100, openCard: openCardId });
       }
       if (sameCards.length === 3) {
-        options.push({ type: "quan", label: `Quàn (4× ${open.label} ${COLOR_NAMES[open.color]})`, cardsFromHand: sameCards.slice(0, 3), priority: 30 });
-      }
-      if (sameCards.length === 2) {
-        options.push({ type: "pair3", label: `3 ens (${open.label} ${COLOR_NAMES[open.color]})`, cardsFromHand: sameCards.slice(0, 2), priority: 20 });
-      }
-      if (sameCards.length === 1) {
-        options.push({ type: "pair2", label: `Par (2× ${open.label} ${COLOR_NAMES[open.color]})`, cardsFromHand: [sameCards[0]], priority: 15 });
+        options.push({ type: "quan", key: open.key, openCard: openCardId, cardsFromHand: sameCards.slice(0, 3), priority: 30 });
       }
 
+      // Almindeligt Ăn (3 ens, par, stiger, Tốt) kun for næste spiller i rækken eller eget vendt kort
       if (isNextInTurn || isSelfFlip) {
+        if (sameCards.length === 2) {
+          options.push({ type: "pair3", key: open.key, openCard: openCardId, cardsFromHand: sameCards.slice(0, 2), priority: 20 });
+        }
+        if (sameCards.length === 1 && open.rank !== 0) {
+          options.push({ type: "pair2", key: open.key, openCard: openCardId, cardsFromHand: [sameCards[0]], priority: 15 });
+        }
+
         const usable = (k) => !locked.has(k) && byKey[k] && byKey[k].length > 0;
         if (open.rank === 0 || open.rank === 1 || open.rank === 2) {
           const needed = [0, 1, 2].filter(r => r !== open.rank).map(r => `${open.color}_${r}`);
           if (needed.every(usable)) {
-            options.push({ type: "seq", label: `Tướng–Sĩ–Tượng (${COLOR_NAMES[open.color]})`, cardsFromHand: needed.map(k => byKey[k][0]), priority: 10 });
+            options.push({ type: "seq", seqKind: 1, color: open.color, cardsFromHand: needed.map(k => byKey[k][0]), priority: 10 });
           }
         }
         if (open.rank === 3 || open.rank === 4 || open.rank === 5) {
           const needed = [3, 4, 5].filter(r => r !== open.rank).map(r => `${open.color}_${r}`);
           if (needed.every(usable)) {
-            options.push({ type: "seq", label: `Xe–Pháo–Mã (${COLOR_NAMES[open.color]})`, cardsFromHand: needed.map(k => byKey[k][0]), priority: 10 });
+            options.push({ type: "seq", seqKind: 2, color: open.color, cardsFromHand: needed.map(k => byKey[k][0]), priority: 10 });
           }
         }
         if (open.rank === 6 && sameCards.length === 0) {
@@ -890,7 +1895,7 @@
           if (otherColors.length >= 3) {
             options.push({
               type: "tot4",
-              label: `4 Tốt (${COLOR_NAMES[open.color]}+${COLOR_NAMES[otherColors[0]]}+${COLOR_NAMES[otherColors[1]]}+${COLOR_NAMES[otherColors[2]]})`,
+              colors: [open.color, otherColors[0], otherColors[1], otherColors[2]],
               cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0], byKey[`${otherColors[2]}_6`][0]],
               priority: 12
             });
@@ -898,7 +1903,7 @@
           if (otherColors.length >= 2) {
             options.push({
               type: "tot",
-              label: `3 Tốt (${COLOR_NAMES[open.color]}+${COLOR_NAMES[otherColors[0]]}+${COLOR_NAMES[otherColors[1]]})`,
+              colors: [open.color, otherColors[0], otherColors[1]],
               cardsFromHand: [byKey[`${otherColors[0]}_6`][0], byKey[`${otherColors[1]}_6`][0]],
               priority: 10
             });
@@ -908,15 +1913,80 @@
       return options;
     }
 
+    // --- POINTBEREGNING (LỆNH) ---
+    function calculateScore(hand, exposed, wonCardId = null) {
+      const lines = [];
+      const basePoints = 5;
+      let total = basePoints;
+      lines.push({ key: "scoreBase", pts: basePoints });
+
+      const handArr = hand || [];
+      const exposedArr = exposed || [];
+
+      const decomp = findBestWinDecomposition(handArr, wonCardId);
+      let freeTuongCount = 0;
+      let hasTot4 = false;
+
+      if (decomp) {
+        for (const m of decomp.melds) {
+          if (m.kind === "khap") {
+            total += 3;
+            lines.push({ key: "scoreKhap", cardId: bucketToCardId(m.bucket), pts: 3 });
+          } else if (m.kind === "quan") {
+            total += 8;
+            lines.push({ key: "scoreQuan", cardId: bucketToCardId(m.bucket), pts: 8 });
+          } else if (m.kind === "triple_open") {
+            total += 1;
+            const c = parseCard(bucketToCardId(m.bucket));
+            lines.push({ key: "scoreTripleBoard", arg: c.label, pts: 1 });
+          } else if (m.kind === "tuong") {
+            freeTuongCount += m.count;
+          } else if (m.kind === "tot4") {
+            hasTot4 = true;
+          }
+        }
+      }
+
+      if (freeTuongCount > 0) {
+        total += freeTuongCount;
+        lines.push({ key: "scoreTuong", arg: freeTuongCount, pts: freeTuongCount });
+      }
+
+      // Synlige stik på bordet (exposed)
+      for (const meld of exposedArr) {
+        if (!Array.isArray(meld) || meld.length === 0) continue;
+        const parsed = meld.map(parseCard);
+        const first = parsed[0];
+        if (parsed.length === 4 && parsed.every(x => x.key === first.key)) {
+          total += 8;
+          lines.push({ key: "scoreQuanBoard", arg: first.label, pts: 8 });
+        } else if (parsed.length === 3 && parsed.every(x => x.key === first.key)) {
+          total += 1;
+          lines.push({ key: "scoreTripleBoard", arg: first.label, pts: 1 });
+        } else if (parsed.length === 4 && parsed.every(x => x.rank === 6)) {
+          const cols = new Set(parsed.map(x => x.color));
+          if (cols.size === 4) hasTot4 = true;
+        }
+      }
+
+      if (hasTot4) {
+        total += 2;
+        lines.push({ key: "scoreTot4", pts: 2 });
+      }
+
+      return { total, lines };
+    }
+
     // --- UI-HJÆLPERE ---
     function buildCardElement(cardId, clickable = false, isLocked = false, hasGap = false) {
       const c = parseCard(cardId);
       const el = document.createElement("div");
       el.className = `ts-card c-${c.color}`;
+      if (c.rank === 0) el.classList.add("is-general");
       if (isLocked) el.classList.add("locked");
       if (hasGap) el.classList.add("group-gap");
       el.dataset.id = cardId;
-      el.innerHTML = `${isLocked ? '<span class="lock-icon">🔒</span>' : ''}<span class="hanzi">${c.hanzi}</span><span class="label">${c.label}</span>`;
+      el.innerHTML = `${isLocked ? '<span class="lock-icon">🔒</span>' : ''}<div class="card-inner"><span class="hanzi">${c.hanzi}</span><span class="ornament">◆</span><span class="label">${c.label}</span><span class="hanzi-mini">${c.hanzi}</span></div>`;
       if (clickable && !isLocked) {
         if (selectedCardId === cardId) el.classList.add("selected");
         el.addEventListener("click", () => {
@@ -942,7 +2012,7 @@
     }
 
     // --- STATE & PEERJS ---
-    const ROOM_PREFIX = "tusac-dk-v6-";
+    const ROOM_PREFIX = "tusac-dk-v12-";
     let playerId = localStorage.getItem("ts_player_id");
     if (!playerId) {
       playerId = "p_" + Math.random().toString(36).substring(2, 10);
@@ -951,7 +2021,7 @@
 
     let peer = null;
     let hostConn = null;
-    let clientConns = {};       // peerId -> DataConnection
+    let clientConns = {};       // playerId -> DataConnection
     let connToSeat = {};        // peerId -> seat
     let isHost = false;
     let isBotGame = false;
@@ -961,7 +2031,9 @@
     let selectedCardId = null;
     let botTimer = null;
     let claimResolveTimer = null;
+    let disconnectAutoTimer = null;
     let pendingClaims = {};     // seat -> { opt, seat }
+    let winnerModalDismissed = false;
 
     // DOM
     const lobbyScreen = document.getElementById("lobby-screen");
@@ -970,6 +2042,8 @@
     const codeInput = document.getElementById("room-code-input");
     const errorMsg = document.getElementById("lobby-error");
     const infoMsg = document.getElementById("lobby-info");
+    const btnCreate = document.getElementById("btn-create");
+    const btnJoin = document.getElementById("btn-join");
     const displayCode = document.getElementById("display-room-code");
     const statusText = document.getElementById("status-text");
     const deckPile = document.getElementById("deck-pile");
@@ -992,11 +2066,20 @@
     const winnerTitle = document.getElementById("winner-title");
     const winnerDesc = document.getElementById("winner-desc");
 
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+    });
+
     nameInput.value = localStorage.getItem("ts_player_name") || "";
+    applyLanguage(currentLang);
 
     function showError(msg) { errorMsg.textContent = msg; infoMsg.textContent = ""; }
     function showInfo(msg) { infoMsg.textContent = msg; errorMsg.textContent = ""; }
     function generate3DigitCode() { return Math.floor(100 + Math.random() * 900).toString(); }
+    function setLobbyBusy(busy) {
+      btnCreate.disabled = busy;
+      btnJoin.disabled = busy;
+    }
 
     function getNextOccupiedSeat(players, currentSeat) {
       for (let i = 1; i <= 4; i++) {
@@ -1019,40 +2102,71 @@
       if (isHost || isBotGame) {
         processActionOnHost(mySeat, action);
       } else if (hostConn && hostConn.open) {
-        hostConn.send({ type: "action", seat: mySeat, action });
+        hostConn.send({ type: "action", action });
       }
     }
 
-    // Afgør højeste prioritet blandt indsendte claims (Tới > Quàn/Par > Stige)
+    // Afgør højeste prioritet blandt indsendte claims (Tới > Quàn/Par > Stige, derefter tur-afstand fra openFrom)
     function pickHighestPriorityClaim(claimsMap) {
       const entries = Object.values(claimsMap || {});
       if (entries.length === 0) return null;
+      const from = roomData ? (roomData.openFrom ?? 0) : 0;
       entries.sort((a, b) => {
         if (b.opt.priority !== a.opt.priority) return b.opt.priority - a.opt.priority;
-        return a.seat - b.seat;
+        const distA = (a.seat - from + 4) % 4;
+        const distB = (b.seat - from + 4) % 4;
+        return distA - distB;
       });
       return entries[0];
     }
 
-    function checkAllClaimersResponded() {
-      if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return false;
+    function getUnrespondedClaimers(onlyToi = false) {
+      if (!roomData || roomData.phase !== "claim" || !roomData.openCard) return [];
       const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
       const passed = roomData.passed || {};
+      const waiting = [];
 
       for (const sStr of Object.keys(roomData.players || {})) {
         const s = parseInt(sStr, 10);
         const p = roomData.players[s];
-        if (!p || p.isBot) continue;
+        if (!p || p.isBot || p.disconnected) continue;
         if (pendingClaims[s] || passed[s]) continue;
         const opts = getClaimOptions(
           p.hand || [],
           roomData.openCard,
           nextSeat === s,
-          roomData.openSource === "flip" && roomData.openFrom === s
+          roomData.openSource === "flip" && roomData.openFrom === s,
+          roomData.openSource === "discard" && roomData.openFrom === s
         );
-        if (opts.length > 0) return false;
+        if (onlyToi ? opts.some(o => o.type === "toi") : opts.length > 0) {
+          waiting.push(s);
+        }
       }
-      return true;
+      return waiting;
+    }
+
+    function checkAllClaimersResponded() {
+      return getUnrespondedClaimers(false).length === 0;
+    }
+
+    function scheduleDisconnectedAutoPlay() {
+      clearTimeout(disconnectAutoTimer);
+      if (isBotGame || !isHost || !roomData || roomData.status !== "playing") return;
+      if (roomData.phase === "claim") return;
+      const active = roomData.players[roomData.turn];
+      if (!active || !active.disconnected) return;
+
+      disconnectAutoTimer = setTimeout(() => {
+        if (!roomData || roomData.status !== "playing" || roomData.phase === "claim") return;
+        const p = roomData.players[roomData.turn];
+        if (!p || !p.disconnected) return;
+        if (roomData.phase === "draw") {
+          processActionOnHost(roomData.turn, { kind: "flip" });
+        } else if (roomData.phase === "discard") {
+          const cardId = chooseBotDiscard(p.hand || []);
+          if (cardId) processActionOnHost(roomData.turn, { kind: "discard", cardId });
+        }
+      }, 900);
     }
 
     function resolveClaimRound() {
@@ -1075,13 +2189,44 @@
       roomData.passed = {};
       if ((roomData.deck || []).length === 0) {
         roomData.status = "finished";
-        roomData.lastAction = "Nọc er tom – uafgjort!";
+        roomData.lastAction = { key: "drawEmpty", args: [] };
       } else {
         roomData.turn = nextSeat;
         roomData.phase = "draw";
       }
       broadcastState();
       if (isBotGame) scheduleBotAction();
+      else scheduleDisconnectedAutoPlay();
+    }
+
+    function finalizeWin(seat, p, wonCardId) {
+      const handForScore = wonCardId ? [...(p.hand || []), wonCardId] : (p.hand || []);
+      const breakdown = calculateScore(handForScore, p.exposed, wonCardId);
+      const pts = breakdown.total;
+      const rebateEnabled = !!(roomData.rules && roomData.rules.khapRebate);
+      let totalWin = 0;
+      const loserDetails = {};
+      Object.keys(roomData.players || {}).forEach(sStr => {
+        const s = parseInt(sStr, 10);
+        if (s === seat) return;
+        const pl = roomData.players[s];
+        if (!pl) return;
+        const reb = rebateEnabled ? countHandKhapQuanRebate(pl.hand) : { rebate: 0, groups: 0 };
+        const netLoss = Math.max(1, pts - reb.rebate);
+        pl.score = (pl.score || 0) - netLoss;
+        totalWin += netLoss;
+        loserDetails[s] = { base: pts, rebate: reb.rebate, groups: reb.groups, netLoss };
+      });
+      roomData.players[seat].score = (roomData.players[seat].score || 0) + totalWin;
+      roomData.status = "finished";
+      roomData.lastWinnerSeat = seat;
+      roomData.winner = { seat, name: p.name, pts, totalWin, rebateEnabled, loserDetails, breakdown: breakdown.lines };
+      roomData.openCard = null;
+      roomData.openFrom = null;
+      roomData.openSource = null;
+      roomData.passed = {};
+      roomData.lastAction = { key: "wonMsg", args: [p.name, totalWin] };
+      broadcastState();
     }
 
     function applyClaimOnHost(seat, opt) {
@@ -1089,14 +2234,7 @@
       if (!p) return;
 
       if (opt.type === "toi") {
-        roomData.status = "finished";
-        roomData.winner = { seat, name: p.name };
-        roomData.openCard = null;
-        roomData.openFrom = null;
-        roomData.openSource = null;
-        roomData.passed = {};
-        roomData.lastAction = `🏆 ${p.name} vandt (Tới)!`;
-        broadcastState();
+        finalizeWin(seat, p, roomData.openCard);
         return;
       }
 
@@ -1114,20 +2252,22 @@
       roomData.passed = {};
       roomData.turn = seat;
       roomData.phase = "discard";
-      roomData.lastAction = `${p.name} tog ${opt.label}`;
+      roomData.lastAction = { key: "claimedMsg", args: [p.name, { claimOpt: opt }] };
       if (seat === mySeat) selectedCardId = null;
       broadcastState();
       if (isBotGame) scheduleBotAction();
+      else scheduleDisconnectedAutoPlay();
     }
 
     // --- VÆRTENS AUTORITATIVE SPILLOGIK ---
     function processActionOnHost(seat, action) {
-      if (!roomData) return;
+      if (!roomData || !action || typeof action !== "object") return;
 
       if (action.kind === "start") {
         if (seat !== 0) return;
         clearTimeout(botTimer);
         clearTimeout(claimResolveTimer);
+        clearTimeout(disconnectAutoTimer);
         pendingClaims = {};
         winnerModal.classList.add("hidden");
         claimModal.classList.add("hidden");
@@ -1135,7 +2275,9 @@
         const players = roomData.players || {};
         const deck = createShuffledDeck();
         const updatedPlayers = {};
-        const dealerSeat = 0;
+        const prevWinner = roomData.lastWinnerSeat;
+        const dealerSeat = (prevWinner !== undefined && prevWinner !== null && players[prevWinner]) ? prevWinner : 0;
+        winnerModalDismissed = false;
 
         for (let s = 0; s < 4; s++) {
           if (players[s]) {
@@ -1159,11 +2301,22 @@
           openSource: null,
           passed: {},
           winner: null,
-          lastAction: `${players[dealerSeat].name} starter (21 kort)`,
+          lastAction: { key: "startMsg", args: [players[dealerSeat].name] },
           players: updatedPlayers
         };
         broadcastState();
         if (isBotGame) scheduleBotAction();
+        else scheduleDisconnectedAutoPlay();
+        return;
+      }
+
+      if (action.kind === "reset_scores") {
+        if (seat !== 0) return;
+        const sp = (roomData.rules && roomData.rules.startPoints) ?? getStartPoints();
+        Object.keys(roomData.players || {}).forEach(sStr => {
+          if (roomData.players[sStr]) roomData.players[sStr].score = sp;
+        });
+        broadcastState();
         return;
       }
 
@@ -1174,7 +2327,7 @@
         const deck = roomData.deck || [];
         if (deck.length === 0) {
           roomData.status = "finished";
-          roomData.lastAction = "Nọc er tom – uafgjort!";
+          roomData.lastAction = { key: "drawEmpty", args: [] };
           broadcastState();
           return;
         }
@@ -1185,13 +2338,13 @@
         roomData.openSource = "flip";
         roomData.phase = "claim";
         roomData.passed = {};
-        roomData.lastAction = `${roomData.players[seat].name} vendte ${cardDisplay(flipped)}`;
+        roomData.lastAction = { key: "flippedMsg", args: [roomData.players[seat].name, { cardId: flipped }] };
         broadcastState();
         if (isBotGame) scheduleBotAction();
-        else if (checkAllClaimersResponded()) resolveClaimRound();
         else {
           clearTimeout(claimResolveTimer);
-          claimResolveTimer = setTimeout(resolveClaimRound, 6000);
+          const delay = checkAllClaimersResponded() ? 1200 : 6000;
+          claimResolveTimer = setTimeout(resolveClaimRound, delay);
         }
         return;
       }
@@ -1201,6 +2354,7 @@
         const p = roomData.players[seat];
         const idx = p.hand.indexOf(action.cardId);
         if (idx === -1) return;
+        if (parseCard(action.cardId).rank === 0 && p.hand.some(id => parseCard(id).rank !== 0)) return;
         const [removed] = p.hand.splice(idx, 1);
         if (seat === mySeat) selectedCardId = null;
 
@@ -1210,13 +2364,13 @@
         roomData.openSource = "discard";
         roomData.phase = "claim";
         roomData.passed = {};
-        roomData.lastAction = `${p.name} smed ${cardDisplay(removed)}`;
+        roomData.lastAction = { key: "discardedMsg", args: [p.name, { cardId: removed }] };
         broadcastState();
         if (isBotGame) scheduleBotAction();
-        else if (checkAllClaimersResponded()) resolveClaimRound();
         else {
           clearTimeout(claimResolveTimer);
-          claimResolveTimer = setTimeout(resolveClaimRound, 6000);
+          const delay = checkAllClaimersResponded() ? 1200 : 6000;
+          claimResolveTimer = setTimeout(resolveClaimRound, delay);
         }
         return;
       }
@@ -1224,8 +2378,18 @@
       if (action.kind === "claim") {
         if (roomData.phase !== "claim" || !roomData.openCard) return;
         const p = roomData.players[seat];
-        if (!p) return;
-        const opt = action.opt;
+        if (!p || !action.opt) return;
+        const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
+        const validOpts = getClaimOptions(
+          p.hand || [],
+          roomData.openCard,
+          nextSeat === seat,
+          roomData.openSource === "flip" && roomData.openFrom === seat,
+          roomData.openSource === "discard" && roomData.openFrom === seat
+        );
+        const reqCards = [...(action.opt.cardsFromHand || [])].sort().join(",");
+        const opt = validOpts.find(vo => vo.type === action.opt.type && [...(vo.cardsFromHand || [])].sort().join(",") === reqCards);
+        if (!opt) return;
 
         if (isBotGame) {
           pendingClaims = {};
@@ -1233,22 +2397,27 @@
           return;
         }
 
-        // Online (PeerJS): indsaml claim og lad højeste prioritet vinde (Tới > Quàn/Par > Stige)
         pendingClaims[seat] = { seat, opt };
-        if (opt.type === "toi" || checkAllClaimersResponded()) {
+        if (opt.type === "toi") {
+          // Wait briefly only if another player who hasn't responded yet can also Tới
+          const otherToi = getUnrespondedClaimers(true);
+          if (otherToi.length === 0) {
+            resolveClaimRound();
+          } else {
+            clearTimeout(claimResolveTimer);
+            claimResolveTimer = setTimeout(resolveClaimRound, 2500);
+          }
+        } else if (checkAllClaimersResponded()) {
           resolveClaimRound();
         }
         return;
       }
 
       if (action.kind === "toi_self") {
-        if (roomData.turn !== seat) return;
+        if (roomData.turn !== seat || roomData.phase === "claim") return;
         const p = roomData.players[seat];
         if (canWin(p.hand || [])) {
-          roomData.status = "finished";
-          roomData.winner = { seat, name: p.name };
-          roomData.lastAction = `🏆 ${p.name} vandt (Tới)!`;
-          broadcastState();
+          finalizeWin(seat, p, null);
         }
         return;
       }
@@ -1274,7 +2443,7 @@
 
     // --- BOT-SPIL (LOKALT) ---
     document.getElementById("btn-solo").addEventListener("click", () => {
-      const name = nameInput.value.trim() || "Dig";
+      const name = nameInput.value.trim() || t("defaultYou");
       localStorage.setItem("ts_player_name", name);
       showError("");
 
@@ -1284,14 +2453,16 @@
       mySeat = 0;
       selectedCardId = null;
 
+      const sp = getStartPoints();
       roomData = {
         status: "lobby",
         hostId: playerId,
+        rules: { startPoints: sp, khapRebate: hasKhapRebate() },
         players: {
-          "0": { id: playerId, name, isBot: false, hand: [], exposed: [] },
-          "1": { id: "bot_1", name: "Bot Minh", isBot: true, hand: [], exposed: [] },
-          "2": { id: "bot_2", name: "Bot Lan", isBot: true, hand: [], exposed: [] },
-          "3": { id: "bot_3", name: "Bot An", isBot: true, hand: [], exposed: [] }
+          "0": { id: playerId, name, isBot: false, disconnected: false, hand: [], exposed: [], score: sp },
+          "1": { id: "bot_1", name: "Bot Minh", isBot: true, disconnected: false, hand: [], exposed: [], score: sp },
+          "2": { id: "bot_2", name: "Bot Lan", isBot: true, disconnected: false, hand: [], exposed: [], score: sp },
+          "3": { id: "bot_3", name: "Bot An", isBot: true, disconnected: false, hand: [], exposed: [], score: sp }
         }
       };
 
@@ -1320,7 +2491,8 @@
           roomData.players[mySeat].hand || [],
           roomData.openCard,
           nextSeat === mySeat,
-          roomData.openSource === "flip" && roomData.openFrom === mySeat
+          roomData.openSource === "flip" && roomData.openFrom === mySeat,
+          roomData.openSource === "discard" && roomData.openFrom === mySeat
         );
         if (myOpts.length > 0 && !(roomData.passed && roomData.passed[mySeat])) return;
 
@@ -1335,7 +2507,8 @@
               bot.hand || [],
               roomData.openCard,
               nextSeat === s,
-              roomData.openSource === "flip" && roomData.openFrom === s
+              roomData.openSource === "flip" && roomData.openFrom === s,
+              roomData.openSource === "discard" && roomData.openFrom === s
             );
             if (opts.length > 0) {
               opts.sort((a, b) => b.priority - a.priority);
@@ -1362,17 +2535,19 @@
         if (roomData.phase === "draw") {
           processActionOnHost(roomData.turn, { kind: "flip" });
         } else if (roomData.phase === "discard") {
-          processActionOnHost(roomData.turn, { kind: "discard", cardId: chooseBotDiscard(active.hand) });
+          const cid = chooseBotDiscard(active.hand);
+          if (cid) processActionOnHost(roomData.turn, { kind: "discard", cardId: cid });
         }
       }, 650);
     }
 
     // --- PEERJS: OPRET RUM (VÆRT) ---
-    document.getElementById("btn-create").addEventListener("click", () => {
+    btnCreate.addEventListener("click", () => {
       const name = nameInput.value.trim();
-      if (!name) return showError("Indtast venligst dit navn.");
+      if (!name) return showError(t("errNoName"));
       localStorage.setItem("ts_player_name", name);
-      showInfo("Opretter rum...");
+      showInfo(t("infoCreating"));
+      setLobbyBusy(true);
 
       const code = generate3DigitCode();
       const hostPeerId = ROOM_PREFIX + code;
@@ -1389,16 +2564,19 @@
         connToSeat = {};
         pendingClaims = {};
 
+        const sp = getStartPoints();
         roomData = {
           status: "lobby",
           hostId: playerId,
+          rules: { startPoints: sp, khapRebate: hasKhapRebate() },
           players: {
-            "0": { id: playerId, name, isBot: false, hand: [], exposed: [] }
+            "0": { id: playerId, name, isBot: false, disconnected: false, hand: [], exposed: [], score: sp }
           }
         };
 
         displayCode.textContent = code;
         showInfo("");
+        setLobbyBusy(false);
         lobbyScreen.classList.remove("active");
         gameScreen.classList.add("active");
         renderRoom();
@@ -1406,11 +2584,18 @@
 
       peer.on("connection", (conn) => {
         conn.on("data", (msg) => {
+          if (!msg || typeof msg !== "object") return;
           if (msg.type === "join") {
+            const safePid = typeof msg.playerId === "string" ? msg.playerId.slice(0, 40) : "";
+            const safeName = (typeof msg.name === "string" ? msg.name.trim() : "").slice(0, 12);
+            if (!safePid || !safeName) return;
+
             let assignedSeat = null;
+            let isReconnect = false;
             for (let i = 0; i < 4; i++) {
-              if (roomData.players[i] && roomData.players[i].id === msg.playerId) {
+              if (roomData.players[i] && roomData.players[i].id === safePid) {
                 assignedSeat = i;
+                isReconnect = true;
                 break;
               }
             }
@@ -1420,23 +2605,31 @@
               }
             }
             if (assignedSeat === null) {
-              conn.send({ type: "error", message: roomData.status === "playing" ? "Spillet er i gang." : "Bordet er fyldt (4/4)." });
+              conn.send({ type: "error", key: roomData.status === "playing" ? "errGameRunning" : "errRoomFull" });
               setTimeout(() => conn.close(), 200);
               return;
             }
-            clientConns[msg.playerId] = conn;
+            clientConns[safePid] = conn;
             connToSeat[conn.peer] = assignedSeat;
             roomData.players[assignedSeat] = {
-              id: msg.playerId,
-              name: msg.name,
+              id: safePid,
+              name: safeName,
               isBot: false,
+              disconnected: false,
               hand: roomData.players[assignedSeat]?.hand || [],
-              exposed: roomData.players[assignedSeat]?.exposed || []
+              exposed: roomData.players[assignedSeat]?.exposed || [],
+              score: roomData.players[assignedSeat]?.score ?? (roomData.rules?.startPoints ?? getStartPoints())
             };
+            if (isReconnect && roomData.status === "playing") {
+              roomData.lastAction = { key: "rejoinedMsg", args: [safeName] };
+              if (roomData.turn === assignedSeat) clearTimeout(disconnectAutoTimer);
+            }
             conn.send({ type: "joined", seat: assignedSeat, code: currentRoom, roomData });
             broadcastState();
           } else if (msg.type === "action") {
-            processActionOnHost(msg.seat, msg.action);
+            const senderSeat = connToSeat[conn.peer];
+            if (senderSeat === undefined) return;
+            processActionOnHost(senderSeat, msg.action);
           }
         });
 
@@ -1446,31 +2639,50 @@
           for (const [pid, c] of Object.entries(clientConns)) {
             if (c === conn) delete clientConns[pid];
           }
-          if (seat !== undefined && roomData && roomData.phase === "claim" && roomData.openCard) {
+          if (seat === undefined || !roomData || !roomData.players[seat]) return;
+
+          if (roomData.status === "lobby") {
+            delete roomData.players[seat];
+            broadcastState();
+            return;
+          }
+
+          // Markér som offline, ryd evt. ventende claim, og fortsæt spillet automatisk
+          roomData.players[seat].disconnected = true;
+          roomData.lastAction = { key: "leftMsg", args: [roomData.players[seat].name] };
+          delete pendingClaims[seat];
+          if (roomData.phase === "claim" && roomData.openCard) {
             roomData.passed = roomData.passed || {};
             roomData.passed[seat] = true;
-            if (checkAllClaimersResponded()) resolveClaimRound();
+            if (checkAllClaimersResponded()) {
+              resolveClaimRound();
+              return;
+            }
           }
+          broadcastState();
+          scheduleDisconnectedAutoPlay();
         });
       });
 
       peer.on("error", (err) => {
+        setLobbyBusy(false);
         if (err.type === "unavailable-id") {
-          showError("Koden var optaget – prøv at trykke Opret igen.");
+          showError(t("errCodeTaken"));
         } else {
-          showError("PeerJS-fejl: " + err.type);
+          showError(t("errPeer", err.type));
         }
       });
     });
 
     // --- PEERJS: DELTAG I RUM (KLIENT) ---
-    document.getElementById("btn-join").addEventListener("click", () => {
+    btnJoin.addEventListener("click", () => {
       const name = nameInput.value.trim();
       const code = codeInput.value.trim();
-      if (!name) return showError("Indtast venligst dit navn.");
-      if (!/^\d{3}$/.test(code)) return showError("Koden skal være præcis 3 tal.");
+      if (!name) return showError(t("errNoName"));
+      if (!/^\d{3}$/.test(code)) return showError(t("errBadCode"));
       localStorage.setItem("ts_player_name", name);
-      showInfo("Forbinder til rum " + code + "...");
+      showInfo(t("infoConnecting", code));
+      setLobbyBusy(true);
 
       if (peer) peer.destroy();
       peer = new Peer();
@@ -1486,37 +2698,53 @@
 
         hostConn.on("data", (msg) => {
           if (msg.type === "error") {
-            showError(msg.message);
+            setLobbyBusy(false);
+            showError(msg.key ? t(msg.key) : (msg.message || t("errRoomFull")));
           } else if (msg.type === "joined") {
             currentRoom = msg.code;
             mySeat = msg.seat;
             roomData = msg.roomData;
+            if (roomData) roomData.rules = sanitizeRules(roomData.rules);
             displayCode.textContent = currentRoom;
             showInfo("");
+            setLobbyBusy(false);
             lobbyScreen.classList.remove("active");
             gameScreen.classList.add("active");
             renderRoom();
           } else if (msg.type === "state") {
             roomData = msg.roomData;
+            if (roomData) roomData.rules = sanitizeRules(roomData.rules);
             renderRoom();
           }
         });
 
+        hostConn.on("error", (err) => {
+          setLobbyBusy(false);
+          showError(t("errRoomNotFound", code, err.type || "error"));
+        });
+
         hostConn.on("close", () => {
-          alert("Forbindelsen til værten blev afbrudt.");
-          leaveRoom();
+          if (currentRoom !== null) {
+            alert(t("alertHostLost"));
+            leaveRoom();
+          }
         });
       });
 
       peer.on("error", (err) => {
-        showError("Kunne ikke finde rum " + code + " (" + err.type + ")");
+        setLobbyBusy(false);
+        showError(t("errRoomNotFound", code, err.type));
       });
     });
 
     // --- KNAP-EVENTS ---
     btnStart.addEventListener("click", () => dispatchAction({ kind: "start" }));
     document.getElementById("btn-winner-new").addEventListener("click", () => dispatchAction({ kind: "start" }));
-    document.getElementById("btn-winner-close").addEventListener("click", () => winnerModal.classList.add("hidden"));
+    document.getElementById("btn-reset-scores").addEventListener("click", () => dispatchAction({ kind: "reset_scores" }));
+    document.getElementById("btn-winner-close").addEventListener("click", () => {
+      winnerModalDismissed = true;
+      winnerModal.classList.add("hidden");
+    });
 
     btnDraw.addEventListener("click", () => dispatchAction({ kind: "flip" }));
     deckPile.addEventListener("click", () => dispatchAction({ kind: "flip" }));
@@ -1529,7 +2757,13 @@
       if (!roomData || roomData.status !== "playing") return;
       if (roomData.phase === "claim" && roomData.openCard) {
         const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
-        const opts = getClaimOptions(roomData.players[mySeat].hand || [], roomData.openCard, nextSeat === mySeat, roomData.openSource === "flip" && roomData.openFrom === mySeat);
+        const opts = getClaimOptions(
+          roomData.players[mySeat].hand || [],
+          roomData.openCard,
+          nextSeat === mySeat,
+          roomData.openSource === "flip" && roomData.openFrom === mySeat,
+          roomData.openSource === "discard" && roomData.openFrom === mySeat
+        );
         const toiOpt = opts.find(o => o.type === "toi");
         if (toiOpt) return dispatchAction({ kind: "claim", opt: toiOpt });
       }
@@ -1543,18 +2777,19 @@
         roomData.players[mySeat].hand || [],
         roomData.openCard,
         nextSeat === mySeat,
-        roomData.openSource === "flip" && roomData.openFrom === mySeat
+        roomData.openSource === "flip" && roomData.openFrom === mySeat,
+        roomData.openSource === "discard" && roomData.openFrom === mySeat
       ).filter(o => o.type !== "toi");
 
       if (opts.length === 1) {
         dispatchAction({ kind: "claim", opt: opts[0] });
       } else if (opts.length > 1) {
-        claimModalDesc.textContent = `Kort på bordet: ${cardDisplay(roomData.openCard)}`;
+        claimModalDesc.textContent = t("claimDesc", cardDisplay(roomData.openCard));
         claimOptionsEl.innerHTML = "";
         opts.forEach(opt => {
           const b = document.createElement("button");
           b.className = "option-btn";
-          b.textContent = opt.label;
+          b.textContent = formatClaimLabel(opt);
           b.addEventListener("click", () => {
             claimModal.classList.add("hidden");
             dispatchAction({ kind: "claim", opt });
@@ -1570,7 +2805,7 @@
 
     // --- RENDER ---
     function renderRoom() {
-      if (!roomData) return;
+      if (!roomData || mySeat === null || mySeat === undefined) return;
       const players = roomData.players || {};
       let count = 0;
 
@@ -1585,14 +2820,21 @@
         const exposedEl = document.getElementById(`exposed-pos-${relPos}`);
 
         seatEl.classList.toggle("active-turn", roomData.status === "playing" && roomData.phase !== "claim" && roomData.turn === s);
+        seatEl.classList.toggle("disconnected", Boolean(p && p.disconnected));
 
         if (p) {
           seatEl.classList.add("occupied");
-          nameEl.textContent = relPos === 0 ? `${p.name} (Dig)` : p.name;
+          const suffix = relPos === 0 ? ` ${t("youSuffix")}` : (p.disconnected ? ` ${t("offlineTag")}` : "");
+          nameEl.textContent = `${p.name}${suffix}`;
           if (avatarEl) avatarEl.textContent = p.isBot ? "🤖" : p.name.charAt(0).toUpperCase();
           if (countEl) {
             const hLen = p.hand ? p.hand.length : 0;
-            countEl.textContent = roomData.status === "playing" ? `${hLen} kort` : "";
+            countEl.textContent = roomData.status === "playing" ? `${hLen} ${t("cardsUnit")}` : "";
+          }
+          const scoreEl = seatEl.querySelector(".seat-score");
+          if (scoreEl) {
+            const sc = p.score || 0;
+            scoreEl.textContent = `${sc >= 0 ? "+" : ""}${sc} lệnh`;
           }
           if (exposedEl) {
             exposedEl.innerHTML = "";
@@ -1600,9 +2842,11 @@
           }
         } else {
           seatEl.classList.remove("occupied");
-          nameEl.textContent = "Ledig";
+          nameEl.textContent = t("freeSeat");
           if (avatarEl) avatarEl.textContent = "?";
           if (countEl) countEl.textContent = "";
+          const scoreEl = seatEl.querySelector(".seat-score");
+          if (scoreEl) scoreEl.textContent = "";
           if (exposedEl) exposedEl.innerHTML = "";
         }
       }
@@ -1618,38 +2862,60 @@
         openPile.classList.add("has-card");
         const badge = document.createElement("div");
         badge.className = "open-badge";
-        badge.textContent = roomData.openSource === "flip" ? "VENDT" : "SMIDT";
+        badge.textContent = roomData.openSource === "flip" ? t("flippedBadge") : t("discardedBadge");
         openPile.appendChild(badge);
         openPile.appendChild(buildCardElement(roomData.openCard, false, false, false));
       } else {
         openPile.classList.remove("has-card");
-        openPile.innerHTML = "<span>BORD</span>";
+        openPile.innerHTML = `<span>${t("boardLabel")}</span>`;
       }
 
       if (roomData.lastAction && roomData.status !== "lobby") {
-        lastActionEl.textContent = roomData.lastAction;
+        lastActionEl.textContent = formatLastAction(roomData.lastAction);
         lastActionEl.classList.remove("hidden");
       } else {
         lastActionEl.classList.add("hidden");
       }
 
+      if (roomData.status === "playing") {
+        winnerModalDismissed = false;
+        winnerModal.classList.add("hidden");
+      }
+
       if (roomData.status === "lobby") {
-        statusText.textContent = count < 4 ? `Venter (${count}/4)` : "Klar til spil!";
+        statusText.textContent = count < 4 ? `${t("waiting")} (${count}/4)` : t("ready");
       } else if (roomData.status === "finished") {
-        statusText.textContent = roomData.winner ? `${roomData.winner.name} vandt!` : "Spillet er slut";
-        if (roomData.winner) {
-          winnerTitle.textContent = `🏆 ${roomData.winner.name} vandt!`;
-          winnerDesc.textContent = "Alle kort er gået op i gyldige sæt (Tới).";
+        statusText.textContent = roomData.winner ? t("wonStatus", roomData.winner.name) : t("gameOver");
+        if (roomData.winner && !winnerModalDismissed) {
+          const bdEl = document.getElementById("score-breakdown");
+          winnerTitle.textContent = t("winnerTitle", roomData.winner.name);
+          if (roomData.winner.breakdown) {
+            const winPts = roomData.winner.totalWin ?? (roomData.winner.pts * 3);
+            winnerDesc.textContent = t("winnerSummary", winPts, roomData.winner.pts, roomData.winner.rebateEnabled);
+            const myLoss = roomData.winner.loserDetails && roomData.winner.loserDetails[mySeat];
+            let extra = "";
+            if (myLoss && roomData.winner.rebateEnabled && myLoss.rebate > 0) {
+              extra += `<div class="score-row"><span>${t("rebateLine", myLoss.groups)}</span><strong>-${myLoss.rebate}</strong></div>`;
+              extra += `<div class="score-row"><span>${t("netLoss")}</span><strong>-${myLoss.netLoss}</strong></div>`;
+            }
+            bdEl.innerHTML = roomData.winner.breakdown
+              .map(r => `<div class="score-row"><span>${formatScoreLine(r)}</span><strong>+${r.pts}</strong></div>`)
+              .join("") + extra + `<div class="score-total"><span>${t("perLoser")}</span><span>${roomData.winner.pts} lệnh</span></div>`;
+            bdEl.classList.remove("hidden");
+          } else {
+            winnerDesc.textContent = t("noWinnerDesc");
+            bdEl.classList.add("hidden");
+          }
           winnerModal.classList.remove("hidden");
         }
       } else if (roomData.phase === "claim") {
-        statusText.textContent = "Tjekker stik (Ăn / Tới)...";
+        statusText.textContent = t("claiming");
       } else {
         const activePlayer = players[roomData.turn];
         if (roomData.turn === mySeat) {
-          statusText.textContent = roomData.phase === "draw" ? "Din tur: Vend fra Nọc" : "Din tur: Smid 1 kort";
+          statusText.textContent = roomData.phase === "draw" ? t("yourFlip") : t("yourDiscard");
         } else {
-          statusText.textContent = `${activePlayer ? activePlayer.name : "..."}'s tur`;
+          statusText.textContent = t("otherTurn", activePlayer ? activePlayer.name : "...");
         }
       }
 
@@ -1665,7 +2931,13 @@
       let myClaimOpts = [];
       if (isPlaying && roomData.phase === "claim" && roomData.openCard && !(roomData.passed && roomData.passed[mySeat])) {
         const nextSeat = getNextOccupiedSeat(roomData.players, roomData.openFrom);
-        myClaimOpts = getClaimOptions(myHand, roomData.openCard, nextSeat === mySeat, roomData.openSource === "flip" && roomData.openFrom === mySeat);
+        myClaimOpts = getClaimOptions(
+          myHand,
+          roomData.openCard,
+          nextSeat === mySeat,
+          roomData.openSource === "flip" && roomData.openFrom === mySeat,
+          roomData.openSource === "discard" && roomData.openFrom === mySeat
+        );
       }
 
       const canToiFromClaim = myClaimOpts.some(o => o.type === "toi");
@@ -1674,7 +2946,7 @@
       const canAnNow = myClaimOpts.some(o => o.type !== "toi");
 
       btnStart.classList.toggle("hidden", !(isHost && (roomData.status === "lobby" || roomData.status === "finished")));
-      btnStart.textContent = roomData.status === "finished" ? "Nyt spil" : "Start";
+      btnStart.textContent = roomData.status === "finished" ? t("newGame") : t("start");
 
       btnToi.classList.toggle("hidden", !canToiNow);
       btnAn.classList.toggle("hidden", !canAnNow);
@@ -1708,7 +2980,7 @@
           const groupKey = c.rank === 6 ? "TOT" : c.color;
           const hasGap = idx > 0 && prevGroup !== groupKey;
           prevGroup = groupKey;
-          const isLocked = lockedKeys.has(c.key);
+          const isLocked = lockedKeys.has(c.key) || c.rank === 0;
           rowEl.appendChild(buildCardElement(cardId, true, isLocked, hasGap));
         });
       };
@@ -1721,9 +2993,12 @@
     function leaveRoom() {
       clearTimeout(botTimer);
       clearTimeout(claimResolveTimer);
+      clearTimeout(disconnectAutoTimer);
       pendingClaims = {};
+      winnerModalDismissed = false;
       claimModal.classList.add("hidden");
       winnerModal.classList.add("hidden");
+      currentRoom = null;
       if (hostConn) { hostConn.close(); hostConn = null; }
       Object.values(clientConns).forEach(c => c.close());
       clientConns = {};
@@ -1731,14 +3006,16 @@
       if (peer) { peer.destroy(); peer = null; }
       isHost = false;
       isBotGame = false;
-      currentRoom = null;
       mySeat = null;
       roomData = null;
       selectedCardId = null;
+      setLobbyBusy(false);
+      showError("");
       gameScreen.classList.remove("active");
       lobbyScreen.classList.add("active");
     }
     document.getElementById("btn-leave").addEventListener("click", leaveRoom);
+    window.addEventListener("beforeunload", () => { if (peer) leaveRoom(); });
   </script>
 </body>
 </html>
